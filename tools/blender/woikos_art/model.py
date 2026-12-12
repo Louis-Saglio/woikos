@@ -18,9 +18,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
+import numpy as np
+
 from .collada import write_dae
 from .geometry import MeshBuilder
-from .texture import Atlas
+from .texture import Atlas, Painted, save_decal
 
 MESH_DIR = "meshes/structural/woikos"
 TEXTURE_DIR = "textures/skins/structural/woikos"
@@ -35,6 +37,21 @@ class Model:
     regions: dict[str, tuple[int, int, int, int]]
     paint: Callable[[Atlas], None]  # fills the atlas regions
     build: Callable[[Atlas], MeshBuilder]  # returns the geometry; uses atlas.uv(...)
+    normal_strength: float = 2.0
+    decals: tuple["Decal", ...] = ()
+
+
+@dataclass
+class Decal:
+    """A ground decal (a texture draped over the terrain, see `<decal>` in actors).
+
+    `paint(height_px, width_px)` returns `(Painted, alpha)`; the decal is
+    `width` metres across (model X) and `depth` metres long (model Z), which the
+    actor XML must repeat."""
+
+    name: str
+    pixels: tuple[int, int]  # (width, height) in pixels
+    paint: Callable[[int, int], tuple[Painted, np.ndarray]]
     normal_strength: float = 2.0
 
 
@@ -69,5 +86,10 @@ def main(model: Model) -> None:
     obj = builder.to_blender(model.name)
     stats = write_dae(obj, args.out / MESH_DIR / f"{model.name}.dae")
     print(f"[woikos] {model.name}: {stats['vertices']} vertices, {stats['triangles']} triangles")
+    if not args.no_textures:
+        for decal in model.decals:
+            painted, alpha = decal.paint(decal.pixels[1], decal.pixels[0])
+            save_decal(args.out / TEXTURE_DIR, decal.name, painted, alpha, decal.normal_strength)
+            print(f"[woikos] decal: {decal.name}")
     if args.blend:
         bpy.ops.wm.save_as_mainfile(filepath=str(args.blend))

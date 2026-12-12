@@ -55,6 +55,11 @@ SHOTS = {
 
 # Per-model presets: actor, where the scale units stand (x, z relative to the model) and default shots.
 PRESETS = {
+    "longhouse_frame": {
+        "actor": "structures/woikos/fndn_longhouse.xml",
+        "units": [(1.0, -15.5), (-6.5, -6.0)],
+        "shots": ["overview", "corner", "front"],
+    },
     "longhouse": {
         "actor": "structures/woikos/longhouse.xml",
         "units": [(1.0, -15.5), (-6.5, -6.0), (6.5, 8.0)],  # model frame: x right, z along the model Z (front = -z)

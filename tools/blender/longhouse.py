@@ -30,8 +30,9 @@ import numpy as np  # noqa: E402
 
 from woikos_art import materials  # noqa: E402
 from woikos_art.geometry import MeshBuilder, smooth_noise  # noqa: E402
-from woikos_art.model import Model, main  # noqa: E402
-from woikos_art.texture import Atlas  # noqa: E402
+from woikos_art.parts import GabledRoof, crossed_ridge_poles, daub_wall, gabled_roof, posts_along  # noqa: E402
+from woikos_art.model import Decal, Model, main  # noqa: E402
+from woikos_art.texture import Atlas, Painted, fbm, hex_rgb, mix, smoothstep  # noqa: E402
 
 # ------------------------------------------------------------------ dimensions (metres)
 HALF_LENGTH = 13.0  # end walls' outer faces at y = ±13
@@ -46,8 +47,7 @@ ROOF_HALF_LENGTH = 13.9  # the gables overhang by 0.9 m
 DOOR_HALF_WIDTH = 0.65
 DOOR_HEIGHT = 2.0
 
-ROOF_CELLS_Y, ROOF_CELLS_X = 28, 7  # 4 tiles of 7 cells along the ridge
-WALL_CELLS_Y, WALL_CELLS_Z = 32, 4  # 8 tiles of 4 cells
+ROOF_CELLS_Y, ROOF_CELLS_X = 28, 7  # roof grid: 4 tiles of 7 cells along the ridge
 PLANKS = 15
 
 REGIONS = {
@@ -63,9 +63,12 @@ REGIONS = {
 }
 
 
-def under_z(x: float) -> float:
-    """Height of the underside of the thatch at lateral position x (45° pitch)."""
-    return RIDGE_Z - THATCH - abs(x)
+# Ground decal (actor props/structures/woikos/longhouse_ground.xml repeats these sizes):
+# trampled earth around the house and the long clay pits dug beside the walls.
+DECAL_WIDTH, DECAL_DEPTH = 15.5, 33.0
+DECAL_PIXELS = (512, 1024)
+PIT_X = 5.7  # distance of the pits' axes from the house axis
+PIT_HALF_LENGTH, PIT_HALF_WIDTH = (8.8, 7.6), (1.15, 1.0)  # per side (-x, +x): pits are never alike
 
 
 def paint(atlas: Atlas) -> None:
@@ -83,126 +86,58 @@ def paint(atlas: Atlas) -> None:
         atlas.paint(name, painter(*atlas.size_of(name)), wrap_x=wrap_x, wrap_y=wrap_y)
 
 
+def paint_ground(h: int, w: int) -> tuple[Painted, np.ndarray]:
+    """Trampled loess around the house, with two long irregular clay pits (daub clay was dug there).
+
+    Pixel (row, col) → model-frame position: x along the columns (centred), z along
+    the rows (centred); the pits lie at x = ±PIT_X."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    x = (xx / w - 0.5) * DECAL_WIDTH
+    z = (yy / h - 0.5) * DECAL_DEPTH
+    wobble = fbm((h, w), beta=3.0, seed=201)
+    wobble2 = fbm((h, w), beta=2.2, seed=202)
+
+    # Trampled area: a rounded rectangle slightly larger than the roof, with a ragged border.
+    d = (np.abs(x) / 6.6) ** 2.4 + (np.abs(z) / 15.2) ** 2.4 + (wobble - 0.5) * 0.5
+    trample = smoothstep(1.0, 0.6, d)
+
+    earth = materials.packed_earth(h, w, seed=203)
+    rgb, height = earth.rgb, earth.height * 0.4
+    # Pits: chains of overlapping ellipses, so that outlines are lumpy like real digging.
+    pit = np.zeros((h, w))
+    for k, side in enumerate((-1, 1)):
+        for centre_z, half_len, half_w, dx in [(-0.45, 0.55, 1.0, 0.0), (0.35, 0.5, 0.85, 0.35), (0.0, 1.0, 0.7, -0.15)]:
+            cz = centre_z * PIT_HALF_LENGTH[k] * 0.9
+            ax, az = PIT_HALF_WIDTH[k] * half_w, PIT_HALF_LENGTH[k] * half_len
+            dd = ((x - side * (PIT_X + dx)) / ax) ** 2 + ((z - cz) / az) ** 2 + (wobble2 - 0.5) * 0.5
+            pit = np.maximum(pit, smoothstep(1.0, 0.55, dd))
+    mud = mix(hex_rgb("#4F3C28"), hex_rgb("#7A6347"), fbm((h, w), beta=2.5, seed=204))
+    rim = smoothstep(0.0, 0.5, pit) * smoothstep(1.0, 0.5, pit)  # ring around each pit
+    rgb = mix(rgb, mud, pit)
+    rgb = rgb * (1 + 0.18 * rim)[..., None]
+    height = height - pit * 9.0 + rim * 3.0
+    alpha = np.maximum(trample * 0.92, pit)
+    return Painted(np.clip(rgb, 0, 1), height), alpha
+
+
 # ------------------------------------------------------------------ geometry
 
 
-def roof_point(side: int, y: float, t: float) -> tuple[float, float, float]:
-    """Point of the thatched slope on `side` (±1): t = 0 at the ridge, 1 at the eaves.
-
-    The surface is a plane at 45° with a gentle convex bulge and hand-made
-    unevenness, so that it does not look like a sheet of plywood."""
-    x = t * EAVE_X
-    z = RIDGE_Z - x
-    z += 0.10 * math.sin(math.pi * t)  # thatch bulges between ridge and eaves
-    z += 0.08 * smooth_noise(y * 0.7, x * 0.9, seed=3)[()] * (0.3 + t)
-    z -= 0.10 * t**3 * (0.5 + 0.5 * smooth_noise(y, 0.0, seed=4)[()])  # ragged, drooping eaves
-    return side * x, y, z
-
-
-def build_roof(b: MeshBuilder, atlas: Atlas) -> None:
-    ys = lambda s: -ROOF_HALF_LENGTH + s * 2 * ROOF_HALF_LENGTH  # noqa: E731
-    cells_per_tile = ROOF_CELLS_Y // 4
-
-    for side in (-1, 1):
-        flip = side > 0
-
-        def roof_uv(i: int, j: int) -> tuple[float, float, float, float]:
-            u0, u1 = (i % cells_per_tile) / cells_per_tile, (i % cells_per_tile + 1) / cells_per_tile
-            return atlas.uv("thatch", u0, 1 - j / ROOF_CELLS_X, u1, 1 - (j + 1) / ROOF_CELLS_X)
-
-        b.grid(lambda s, t: roof_point(side, ys(s), t), ROOF_CELLS_Y, ROOF_CELLS_X, roof_uv, flip=flip, smooth=("roof", side))
-
-        # Eaves: the cut ends of the thatch bundles.
-        def eave(s: float, t: float) -> tuple[float, float, float]:
-            x, y, z = roof_point(side, ys(s), 1.0)
-            return x, y, z - t * THATCH
-
-        def eave_uv(i: int, j: int) -> tuple[float, float, float, float]:
-            u0, u1 = (i % cells_per_tile) / cells_per_tile, (i % cells_per_tile + 1) / cells_per_tile
-            return atlas.uv("butts", u0, 1, u1, 0)
-
-        b.grid(eave, ROOF_CELLS_Y, 1, eave_uv, flip=flip)
-
-        # Underside of the overhang along the wall, in smoke-darkened straw.
-        def underside(s: float, t: float) -> tuple[float, float, float]:
-            x = side * (EAVE_X - t * (EAVE_X - WALL_X))
-            return x, ys(s), under_z(x) + 0.0
-
-        b.grid(underside, ROOF_CELLS_Y, 1, lambda i, j: atlas.uv("underside", 0, 0, 1, 1), flip=flip)
-
-    # Gable overhangs: the thatch edge facing outwards, and the underside.
-    for end in (-1, 1):
-        y_end = end * ROOF_HALF_LENGTH
-        for side in (-1, 1):
-
-            def edge(s: float, t: float, side=side, y_end=y_end) -> tuple[float, float, float]:
-                x, y, z = roof_point(side, y_end, s)
-                return x, y, z - t * THATCH
-
-            # s runs from the ridge to the eaves along ±x, t downwards: the winding depends on the sign.
-            flip = (end * side) > 0
-            b.grid(edge, ROOF_CELLS_X, 1, lambda i, j: atlas.uv("butts", 0, 1, 1, 0), flip=flip)
-            under = [
-                (0.0, end * HALF_LENGTH, under_z(0)),
-                (side * EAVE_X, end * HALF_LENGTH, under_z(EAVE_X)),
-                (side * EAVE_X, y_end, under_z(EAVE_X)),
-                (0.0, y_end, under_z(0)),
-            ]
-            b.quad(*under, uv=atlas.uv("underside", 0, 0, 1, 1), outward_from=(side * 2.0, end * HALF_LENGTH, 9.0))
-
-    # Ridge capping: a thick arched roll of straw bound with cords.
-    n_arc = 8
-
-    def ridge(s: float, t: float) -> tuple[float, float, float]:
-        y = -ROOF_HALF_LENGTH - 0.12 + s * (2 * ROOF_HALF_LENGTH + 0.24)
-        theta = math.pi * t
-        sag = 0.05 * smooth_noise(y * 0.5, 0.0, seed=5)[()]
-        return -0.85 * math.cos(theta), y, 5.5 + 1.1 * math.sin(theta) + sag
-
-    b.grid(
-        ridge,
-        28,
-        n_arc,
-        lambda i, j: atlas.uv("ridge", (i % 4) / 4, 1 - j / n_arc, (i % 4 + 1) / 4, 1 - (j + 1) / n_arc),
-        flip=True,
-        smooth="ridge",
-    )
-    for end in (-1, 1):
-        y = end * (ROOF_HALF_LENGTH + 0.12)
-        arc = [ridge(0.5, k / n_arc) for k in range(n_arc + 1)]
-        pts = [(x, y, z) for x, _, z in arc]
-        u0, v0, u1, v1 = atlas.uv("butts", 0, 0, 1, 1)
-        b.polygon(pts, [(u0 + (u1 - u0) * k / n_arc, v0 + (v1 - v0) * 0.5) for k in range(n_arc + 1)], outward_from=(0, -end * 3.0, 5.0))
+ROOF = GabledRoof(
+    ridge_z=RIDGE_Z, eave_x=EAVE_X, half_length=ROOF_HALF_LENGTH, wall_half_length=HALF_LENGTH, wall_x=WALL_X,
+    pitch_deg=45.0, thickness=THATCH, cells_y=ROOF_CELLS_Y, cells_x=ROOF_CELLS_X, tiles=4, ridge_width=0.85,
+)
 
 
 def build_walls(b: MeshBuilder, atlas: Atlas) -> None:
-    cells_per_tile = WALL_CELLS_Y // 8
+    post_uv = atlas.uv("post", 0, 0, 1, 1)
     for side in (-1, 1):
-        # Daub outer face, bulging and sagging a little between the posts.
-        def wall(s: float, t: float, side=side) -> tuple[float, float, float]:
-            y = -HALF_LENGTH + s * 2 * HALF_LENGTH
-            z = t * WALL_HEIGHT
-            bulge = 0.05 * smooth_noise(y * 0.9, z * 0.9, seed=6 + side)[()] + 0.04 * (1 - t)  # flares at the foot
-            return side * (WALL_X + bulge - 0.02), y, z
-
-        def wall_uv(i: int, j: int) -> tuple[float, float, float, float]:
-            u0, u1 = (i % cells_per_tile) / cells_per_tile, (i % cells_per_tile + 1) / cells_per_tile
-            return atlas.uv("daub", u0 * 0.99, j / WALL_CELLS_Z, u1 * 0.99, (j + 1) / WALL_CELLS_Z)
-
-        b.grid(wall, WALL_CELLS_Y, WALL_CELLS_Z, wall_uv, flip=(side < 0), smooth=("wall", side))
-
+        daub_wall(b, atlas, side * WALL_X, -HALF_LENGTH, HALF_LENGTH, 0.0, WALL_HEIGHT, outward=side, tile_length=3.25)
         # Wall plate: the horizontal timber the roof rests on.
         x_lo, x_hi = (WALL_X - 0.28, WALL_X + 0.22) if side > 0 else (-WALL_X - 0.22, -WALL_X + 0.28)
-        post_uv = atlas.uv("post", 0, 0, 1, 1)
         b.box((x_lo, -HALF_LENGTH - 0.1, WALL_HEIGHT - 0.02), (x_hi, HALF_LENGTH + 0.1, PLATE_TOP), post_uv)
-
         # Wall posts every two metres, standing proud of the daub, plus corner posts.
-        ys = [-HALF_LENGTH + 0.2 + k * (2 * HALF_LENGTH - 0.4) / 13 for k in range(14)]
-        for k, y in enumerate(ys):
-            b.post(
-                (side * (WALL_X - 0.02), y, 0.0), PLATE_TOP - 0.02, 0.17, 8, post_uv, top_radius=0.15,
-                cap=atlas.uv("dark", 0.2, 0.2, 0.8, 0.8), wobble=0.12, seed=100 * (side + 2) + k,
-            )
+        posts_along(b, atlas, side * (WALL_X - 0.02), -HALF_LENGTH + 0.2, HALF_LENGTH - 0.2, 14, PLATE_TOP - 0.02, 0.17, seed=100 * (side + 2))
 
 
 def build_ends(b: MeshBuilder, atlas: Atlas) -> None:
@@ -211,10 +146,10 @@ def build_ends(b: MeshBuilder, atlas: Atlas) -> None:
 
     def gable_outline(x_lo: float, x_hi: float, z_lo: float) -> list[tuple[float, float]]:
         """Polygon between x_lo and x_hi, from z_lo up to the thatch underside."""
-        pts = [(x_lo, z_lo), (x_hi, z_lo), (x_hi, under_z(x_hi))]
+        pts = [(x_lo, z_lo), (x_hi, z_lo), (x_hi, ROOF.under_z(x_hi))]
         if x_lo < 0 < x_hi:
-            pts.append((0.0, under_z(0.0)))
-        pts.append((x_lo, under_z(x_lo)))
+            pts.append((0.0, ROOF.under_z(0.0)))
+        pts.append((x_lo, ROOF.under_z(x_lo)))
         return pts
 
     # ---- front (+Y): wattle and daub with a doorway
@@ -253,10 +188,10 @@ def build_ends(b: MeshBuilder, atlas: Atlas) -> None:
         x_lo, x_hi = -half + k * width, -half + (k + 1) * width
         gap = 0.012
         x_lo, x_hi = x_lo + gap, x_hi - gap
-        outline = [(x_lo, 0.0), (x_hi, 0.0), (x_hi, under_z(x_hi) - 0.01)]
+        outline = [(x_lo, 0.0), (x_hi, 0.0), (x_hi, ROOF.under_z(x_hi) - 0.01)]
         if x_lo < 0 < x_hi:
-            outline.append((0.0, under_z(0.0) - 0.01))
-        outline.append((x_lo, under_z(x_lo) - 0.01))
+            outline.append((0.0, ROOF.under_z(0.0) - 0.01))
+        outline.append((x_lo, ROOF.under_z(x_lo) - 0.01))
         shift = 0.05 * smooth_noise(np.array(float(k)), np.array(0.0), seed=77)[()]
         b.prism_xz(
             outline, plank_y0 + shift, plank_y1 + shift,
@@ -266,13 +201,17 @@ def build_ends(b: MeshBuilder, atlas: Atlas) -> None:
 
 def build_mesh(atlas: Atlas) -> MeshBuilder:
     b = MeshBuilder()
-    build_roof(b, atlas)
+    gabled_roof(b, atlas, ROOF)
+    crossed_ridge_poles(b, atlas, ROOF)
     build_walls(b, atlas)
     build_ends(b, atlas)
     return b
 
 
-MODEL = Model(name="longhouse", atlas_size=1024, regions=REGIONS, paint=paint, build=build_mesh, normal_strength=1.6)
+MODEL = Model(
+    name="longhouse", atlas_size=1024, regions=REGIONS, paint=paint, build=build_mesh, normal_strength=1.6,
+    decals=(Decal("longhouse_ground", DECAL_PIXELS, paint_ground, normal_strength=2.5),),
+)
 
 if __name__ == "__main__":
     main(MODEL)

@@ -246,6 +246,58 @@ class MeshBuilder:
             face.points = [rot @ p for p in face.points]
             face.normal = rot @ face.normal
 
+    def beam(
+        self,
+        start: Point,
+        end: Point,
+        radius: float,
+        sides: int,
+        uv: UVRect,
+        end_radius: float | None = None,
+        cap: UVRect | None = None,
+        wobble: float = 0.0,
+        seed: int = 0,
+    ) -> None:
+        """A round beam between two points (any direction), smooth-shaded.
+
+        u wraps once around the beam, v runs from `start` to `end`; `cap`
+        closes both ends. Used for rafters, rails, ladders and crossed ridge poles.
+        """
+        p0, p1 = np.asarray(start, dtype=np.float64), np.asarray(end, dtype=np.float64)
+        axis = p1 - p0
+        axis /= np.linalg.norm(axis)
+        helper = np.array([0.0, 0.0, 1.0]) if abs(axis[2]) < 0.9 else np.array([1.0, 0.0, 0.0])
+        e1 = np.cross(axis, helper)
+        e1 /= np.linalg.norm(e1)
+        e2 = np.cross(axis, e1)
+        rng = np.random.RandomState(seed)
+        jitter = 1 + rng.uniform(-wobble, wobble, sides)
+        end_radius = radius if end_radius is None else end_radius
+        key = ("beam", tuple(np.round(p0, 4)), tuple(np.round(p1, 4)))
+
+        def ring(centre: np.ndarray, r: float, k: int) -> np.ndarray:
+            a = 2 * math.pi * (k % sides) / sides
+            return centre + r * jitter[k % sides] * (math.cos(a) * e1 + math.sin(a) * e2)
+
+        u0, v0, u1, v1 = uv
+        for k in range(sides):
+            ua, ub = u0 + (u1 - u0) * k / sides, u0 + (u1 - u0) * (k + 1) / sides
+            self.polygon(
+                [ring(p0, radius, k), ring(p0, radius, k + 1), ring(p1, end_radius, k + 1), ring(p1, end_radius, k)],
+                [(ua, v0), (ub, v0), (ub, v1), (ua, v1)],
+                smooth=key,
+                outward_from=(p0 + p1) / 2,
+            )
+        if cap:
+            cu0, cv0, cu1, cv1 = cap
+            for centre, r, other in ((p0, radius, p1), (p1, end_radius, p0)):
+                for k in range(sides):
+                    self.polygon(
+                        [centre, ring(centre, r, k), ring(centre, r, k + 1)],
+                        [((cu0 + cu1) / 2, (cv0 + cv1) / 2), (cu0, cv0), (cu1, cv0)],
+                        outward_from=other,
+                    )
+
     # --------------------------------------------------------------- output
 
     def triangle_count(self) -> int:

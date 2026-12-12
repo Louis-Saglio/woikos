@@ -161,3 +161,20 @@ class Atlas:
         norm = self.normal_map(normal_strength)
         Image.fromarray((norm * 255 + 0.5).astype(np.uint8), "RGB").save(norm_path, optimize=True)
         return [color_path, norm_path]
+
+
+def save_decal(directory: Path, name: str, painted: Painted, alpha: np.ndarray, normal_strength: float = 2.0) -> list[Path]:
+    """Write a ground decal: `<name>.png` (RGBA, alpha = opacity of the decal over
+    the terrain) and `<name>_norm.png`. Unlike building atlases, the alpha
+    channel is a real transparency mask and there is no player colour."""
+    directory.mkdir(parents=True, exist_ok=True)
+    rgba = np.concatenate([np.clip(painted.rgb, 0, 1), np.clip(alpha, 0, 1)[..., None]], axis=-1)
+    hgt = painted.height
+    dx = (np.roll(hgt, -1, axis=1) - np.roll(hgt, 1, axis=1)) * 0.5
+    dy = -(np.roll(hgt, -1, axis=0) - np.roll(hgt, 1, axis=0)) * 0.5
+    n = np.stack([-dx * normal_strength, -dy * normal_strength, np.ones_like(hgt)], axis=-1)
+    n = n / np.linalg.norm(n, axis=-1, keepdims=True) * 0.5 + 0.5
+    color_path, norm_path = directory / f"{name}.png", directory / f"{name}_norm.png"
+    Image.fromarray((rgba * 255 + 0.5).astype(np.uint8), "RGBA").save(color_path, optimize=True)
+    Image.fromarray((n * 255 + 0.5).astype(np.uint8), "RGB").save(norm_path, optimize=True)
+    return [color_path, norm_path]
