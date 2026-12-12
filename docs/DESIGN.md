@@ -230,8 +230,9 @@ stone than other work:
 | Butchering a carcass | blade, scraper | low |
 | Gathering, herding | — | none |
 
-Without stone, work slows down sharply (makeshift wood and bone tools);
-archery becomes impossible.
+Without stone, work slows down sharply (makeshift wood and bone tools), and
+arrows fall back on fire-hardened wood, bone or antler points, which hit
+less hard.
 
 **Water** is not gathered or stored. It is a placement constraint: a house
 must be within reach of water (river, spring, well), or it has no births. In
