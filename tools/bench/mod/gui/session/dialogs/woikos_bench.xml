@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Frame-rate probe of the Woikos benchmark (tools/bench/run.py, visual mode).
+	session.xml includes every XML of gui/session/dialogs/, so no public file
+	is overridden; Tick reaches hidden objects.
+-->
+<object name="woikosBench" hidden="true" ghost="true">
+	<script file="gui/session/woikos_bench/probe.js"/>
+	<action on="Tick">g_WoikosBench.tick();</action>
+</object>

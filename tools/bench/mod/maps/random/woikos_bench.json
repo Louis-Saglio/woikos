@@ -1,0 +1,15 @@
+{
+	"settings": {
+		"Name": "Woikos benchmark",
+		"Script": "woikos_bench.js",
+		"Description": "Flat grassland with a set number of trees and animals, read from woikos_bench_params.json (tools/bench).",
+		"Preview": "mainland.png",
+		"Keywords": [
+			"demo"
+		],
+		"CircularMap": false,
+		"TriggerScripts": [
+			"scripts/woikos_bench.js"
+		]
+	}
+}

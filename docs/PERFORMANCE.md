@@ -1,0 +1,60 @@
+# Performance budget
+
+How many living things the engine can afford, measured before designing the
+ecosystem around them. Rerun with `tools/bench/run.py` after an engine upgrade
+or a change to animal behaviour.
+
+Machine: AMD Ryzen 7 255 with Radeon 780M integrated graphics (laptop),
+0 A.D. 0.28.0, 12/12/2026.
+
+## Simulation cost (headless)
+
+Map of 384 × 384 tiles (1.5 km a side), 2 in-game minutes per probe, no
+player units. Milliseconds of wall time per simulation turn (one turn
+simulates 200 ms of game time), mean over the steady part.
+
+| Animals | Vanilla roaming, no trees | Vanilla roaming, 5000 trees | Always moving, no trees | Always moving, 5000 trees |
+|---:|---:|---:|---:|---:|
+| 0 | 0.1 | 0.2 | — | — |
+| 500 | 1.3 | 1.5 | 3.9 | 5.6 |
+| 1000 | 2.9 | 3.3 | 8.5 | 10.7 |
+| 2000 | 6.5 | 6.3 | 18.9 | 21.9 |
+| 4000 | 13.0 | 12.8 | 42.0 | 47.3 |
+
+- *Vanilla roaming* is 0 A.D.'s red deer: it walks 2–8 s, then grazes
+  15–60 s, so it moves about 15 % of the time.
+- *Always moving* (`bench/deer_drift`) walks 20–30 s between pauses of
+  0.2–0.5 s: the upper bound of a herd that drifts all the time.
+- Cost grows linearly: about **3 µs per roaming animal** and **10–11 µs per
+  moving animal** per turn. Static trees cost almost nothing to simulate.
+
+## Frame rate (visual)
+
+Same map, game window 1600 × 900, frame cap and vsync lifted, camera at the
+default height over the centre of the map, 30 s of samples after an 8 s
+warm-up. Animals always moving.
+
+| Animals | No trees | 8000 trees |
+|---:|---:|---:|
+| 0 | 1378 fps | 396 fps |
+| 2000 | 89 fps | 247 fps (5th percentile 139) |
+| 4000 | 334 fps (5th percentile 179) | 140 fps (5th percentile 95) |
+
+The visual numbers are noisy: they depend on what happens to be in view, and
+the frame that runs a simulation turn is slower than the others. They show
+the order of magnitude, not a curve.
+
+## What it means for the design
+
+- **Animals are cheap.** Real densities of the period (red and roe deer,
+  boar, a few aurochs and wolves) give about 50–100 large animals on a map
+  this size; even ten times that, with every animal always on the move, costs
+  under 10 ms a turn on a laptop.
+- The ecosystem can therefore afford rich behaviour (herds, fleeing,
+  predators that really chase their prey) for **up to about 1500 moving
+  animals**, which keeps the simulation under ~20 ms a turn and leaves room
+  for players, their AI and the rendering. Beyond that, behaviour should be
+  simplified (longer pauses) before counts are capped.
+- **Trees are free to simulate**; their cost is in rendering (≈ 400 fps with
+  8000 trees in this test) and in yearly bookkeeping scripts, which must be
+  spread over many turns rather than run in one.

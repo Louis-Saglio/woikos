@@ -1,0 +1,9 @@
+{
+	"name": "woikos-bench",
+	"version": "0.1.0",
+	"label": "Woikos benchmark",
+	"description": "Performance probes for Woikos (tools/bench): a flat map with a set number of trees and moving animals. Tooling only.",
+	"dependencies": [
+		"0ad=0.28.0"
+	]
+}

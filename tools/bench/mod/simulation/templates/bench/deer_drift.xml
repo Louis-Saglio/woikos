@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A red deer that is always on the move: short pauses, long walks. Upper bound of the cost of a herd that drifts. -->
+<Entity parent="gaia/fauna_deer">
+  <UnitAI>
+    <RoamDistance>30.0</RoamDistance>
+    <RoamTimeMin>20000</RoamTimeMin>
+    <RoamTimeMax>30000</RoamTimeMax>
+    <FeedTimeMin>200</FeedTimeMin>
+    <FeedTimeMax>500</FeedTimeMax>
+  </UnitAI>
+</Entity>
