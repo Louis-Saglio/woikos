@@ -119,10 +119,10 @@ with two players, 15 % with ten). Each player must therefore exploit land the
 others also need, and conflict follows from the economy rather than from a
 rule.
 
-- The target is **computed by the map generator** from what it places
-  (forests, game, soils, water), since only the generator knows the map's
-  carrying capacity.
-- It is measured against **sustainable** capacity, and the population must be
+- The target is **derived from the map's carrying capacity**, so it suits
+  any generated map.
+- It is measured against **sustainable** capacity (see
+  [Carrying capacity](#carrying-capacity)), and the population must be
   **held**: a player who strips forests and game for a short peak collapses
   before the timer ends. Holding also gives opponents a window to react, and
   a dry or cold phase punishes a player who aims too close to the limit.
@@ -246,28 +246,73 @@ Erkelenz-Kückhoven are among the oldest known wooden structures).
 
 ## Environment
 
-The environment lives: resources regenerate, but slowly — not enough to feed
-a large population easily. Growing requires spreading out.
+Neolithic communities depended on their environment far more than we do, with
+much less control over it. The ecosystem is therefore one of the hearts of
+the game: it lives, it regenerates — slowly, not enough to feed a large
+population easily — and it reacts to what the players do. Growing requires
+spreading out.
 
-The land follows an **ecological succession**, advanced every year on a grid:
+The ecosystem is made of visible things that live, reproduce and die, not of
+abstract map cells. The landscape shows the players' choices: a forest
+reclaims an abandoned clearing tree by tree, a hunted-out valley empties and
+slowly fills again from its neighbours.
 
-> mature forest → clearing → field → fallow / meadow → scrub → young forest →
-> mature forest
+### Trees
 
-Each stage yields something different. Mature forest gives large timber,
-acorns, hazelnuts, red deer, wild boar and aurochs; edges and scrub give
-fodder; fields give cereals; meadows give pasture. Clearing is neither good
-nor bad: it trades timber and game for fields and grazing, and the landscape
-shows the player's choices.
+- **Life cycle:** sapling → young tree → mature tree → death of old age.
+  Harvestable wood grows with age, and only mature trees give the large posts
+  a longhouse needs.
+- **Seeding:** now and then a mature tree sprouts a sapling nearby, on free
+  ground (not on a field, a path or a building). Forests spread this way.
+- **Limits:** a sapling does not take where the trees around are already too
+  dense (light), which caps the density of a forest without a global cap;
+  deer and livestock browse saplings, which keeps clearings open where
+  herbivores graze — hunting out the deer lets the forest advance; and
+  players clear land.
+- **Species,** possibly: oak (slow, large timber), hazel (fast, nuts, rods
+  for wattle), lime. A single species is enough to start.
+
+### Animals
+
+- **Abundant wildlife** — red deer, roe deer, wild boar, aurochs, wolves,
+  bears — that lives and **reproduces up to a maximum density per area**,
+  depending on the habitat (deer at forest edges and in clearings, boar in
+  the forest, aurochs on open land). Overhunting empties an area, which
+  refills slowly from neighbouring ones.
+- **Predators:** wolves eat deer and multiply when prey is plentiful, which
+  gives predator–prey cycles without scripting them; when game runs short
+  they turn to unguarded livestock.
+- **Behaviour:** animals flee humans, avoid villages and move in herds. It
+  stays simple, and is simplified further if the number of moving animals
+  costs too much performance.
+
+Food for animals (grass, browse) may later be modelled as a hidden forage
+value per area that regrows by itself; for now, the density cap stands in
+for it.
+
+### Fields and climate
 
 - **Fields** of Linear Pottery farmers are small permanent gardens kept
   fertile with **manure** (stable-isotope studies of charred cereals), not
   shifting slash-and-burn plots. Without livestock, fertility declines.
-  Slash-and-burn may belong to other cultures.
-- **Wildlife** grows with its habitat: more forest, more deer. Overhunting
-  collapses a population. Wolves prey on unguarded livestock.
-- **Climate phases** change the rates: a dry phase slows regrowth and
-  harvests, a wet phase favours forest.
+  Slash-and-burn may belong to other cultures. An abandoned field is
+  reclaimed by seeding trees.
+- **Climate phases** change the rates: a dry phase slows regrowth, breeding
+  and harvests; a wet phase favours forest.
+
+### Non-renewable resources
+
+Stone and clay do not regenerate. Deposits are generous and Neolithic
+consumption was low, so they do not run out over a game: stone is scarce by
+its quality and location — good hard rock comes from trade — rather than by
+exhaustion.
+
+### Carrying capacity
+
+Because the ecosystem's equilibrium emerges from its dynamics, a map's
+carrying capacity cannot be read from what the generator places. It is
+estimated by running the ecosystem alone, without players, until it settles;
+the victory target is derived from that estimate.
 
 ## Buildings
 
@@ -430,7 +475,8 @@ Existing engine features to build on:
   horses); the aurochs is missing.
 
 New systems — demography (eating, births, ageing, deaths) and the ecosystem
-grid — are global simulation components ticked once per game year. They use
+(tree growth and seeding, animal breeding) — are simulation components
+ticked once per game year or so. They use
 the simulation's random generator only, so that multiplayer games stay in
 sync.
 
