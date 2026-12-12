@@ -36,6 +36,11 @@ def _vertical_gradient(h: int) -> np.ndarray:
     return np.linspace(1, 0, h)[:, None]
 
 
+def phase_global(h: int, w: int) -> np.ndarray:
+    """(h, w) ramp: 0 at the top of the region (the ridge), 1 at its foot (the eaves)."""
+    return np.repeat(np.linspace(0, 1, h)[:, None], w, axis=1)
+
+
 def thatch(h: int, w: int, seed: int = 1, bundle_rows: int = 6) -> Painted:
     """Reed/straw thatch. Straw runs down the image (v axis); horizontal bundle
     courses overlap like shingles, each darker at its lower lip."""
@@ -50,11 +55,14 @@ def thatch(h: int, w: int, seed: int = 1, bundle_rows: int = 6) -> Painted:
     rng = np.random.RandomState(seed + 7)
     course_shift = rng.uniform(-0.12, 0.12, bundle_rows + 1)[course_id]
     lip = smoothstep(0.84, 1.0, phase + (fine - 0.5) * 0.5)
-    rgb = mix(STRAW_DARK, STRAW_LIGHT, np.clip(strands * 1.25 + course_shift + (fine - 0.5) * 0.5, 0, 1))
-    rgb = mix(rgb, STRAW_GREY, smoothstep(0.55, 0.8, blotch) * 0.45)  # weathered, greyish patches
-    rgb = mix(rgb, STRAW_MID, 0.25)
-    rgb *= (1.0 - 0.38 * lip)[..., None]  # shadow under each course's lip
-    rgb *= (0.82 + 0.25 * phase)[..., None] * 1.05  # courses lighten towards their lip
+    rgb = mix(STRAW_DARK, STRAW_LIGHT, np.clip((strands - 0.5) * 2.2 + 0.5 + course_shift + (fine - 0.5) * 0.7, 0, 1))
+    rgb = mix(rgb, STRAW_GREY, smoothstep(0.5, 0.78, blotch) * 0.5)  # weathered, greyish patches
+    moss = smoothstep(0.72, 0.85, fbm((h, w), beta=3.0, seed=seed + 3)) * smoothstep(0.3, 1.0, phase_global(h, w))
+    rgb = mix(rgb, hex_rgb("#6F7440"), moss * 0.45)  # green moss patches, mostly low on the slope
+    rgb = mix(rgb, STRAW_MID, 0.15)
+    rgb *= (1.0 - 0.42 * lip)[..., None]  # shadow under each course's lip
+    rgb *= (0.78 + 0.3 * phase)[..., None]  # courses lighten towards their lip
+    rgb *= (0.9 + 0.2 * fine)[..., None]
     height = -lip * 5.0 + strands * 1.5 + phase * 2.0
     return Painted(np.clip(rgb, 0, 1), height)
 

@@ -55,6 +55,13 @@ SHOTS = {
 
 # Per-model presets: actor, where the scale units stand (x, z relative to the model) and default shots.
 PRESETS = {
+    "palisade": {
+        "actor": "structures/woikos/palisade.xml",
+        "copies": [(0.0, 4.0), (0.0, -4.0)],  # the same actor again, to show the segments tile
+        "units": [(-2.5, 0.0), (2.5, 1.0)],
+        "shots": ["overview", "front", "corner", "side"],
+        "scale": 0.3,
+    },
     "pen": {
         "actor": "structures/woikos/pen.xml",
         "units": [(0.5, -7.0), (-1.0, 1.0)],  # one outside the gate, one inside
@@ -74,7 +81,7 @@ PRESETS = {
     },
     "longhouse": {
         "actor": "structures/woikos/longhouse.xml",
-        "units": [(1.0, -15.5), (-6.5, -6.0), (6.5, 8.0)],  # model frame: x right, z along the model Z (front = -z)
+        "units": [(3.2, -14.5), (-6.5, -6.0), (6.5, 8.0)],  # model frame: x right, z along the model Z (front = -z)
         "shots": ["overview", "front", "corner", "back", "side", "top"],
     },
 }
@@ -99,6 +106,14 @@ def install_mods(home: Path, items: list, shots: list, art_dir: Path, hold_ms: i
     preview_mod = mods / "woikos-art-preview"
     shutil.copytree(HERE / "mod", preview_mod)
     (preview_mod / "simulation/data/woikos_art_preview.json").write_text(json.dumps({"items": items, "shots": shots, "holdMs": hold_ms, "showGui": show_gui}, indent=1))
+
+
+def compress(path: Path) -> None:
+    """Shrink a screenshot for the repository: 1280x720, 160-colour palette (about 0.6 MB instead of 2.5)."""
+    from PIL import Image
+
+    image = Image.open(path).convert("RGB").resize((1280, 720), Image.LANCZOS)
+    image.quantize(colors=160, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(path, optimize=True)
 
 
 def find_client(pid: int) -> dict | None:
@@ -149,6 +164,7 @@ def main() -> int:
     ap.add_argument("--size", default="1600x900", help="window size")
     ap.add_argument("--hold-ms", type=int, default=1500, help="how long every shot stays up after its screenshot signal")
     ap.add_argument("--show-gui", action="store_true", help="keep the game's interface in the screenshots")
+    ap.add_argument("--full-size", action="store_true", help="keep screenshots at the window's size, uncompressed")
     ap.add_argument("--keep-open", action="store_true", help="do not exit after the last shot (kill the game yourself)")
     args = ap.parse_args()
 
@@ -169,6 +185,8 @@ def main() -> int:
         return x * math.cos(phi) + z * math.sin(phi), -x * math.sin(phi) + z * math.cos(phi)
 
     items = [{"template": f"actor|{actor}", "x": c, "z": c, "angle": args.angle, "player": 1}]
+    for x, z in preset.get("copies", []):
+        items.append({"template": f"actor|{actor}", "x": c + world(x, z)[0], "z": c + world(x, z)[1], "angle": args.angle, "player": 1})
     items += [
         {"template": SCALE_UNIT, "x": c + world(x, z)[0], "z": c + world(x, z)[1], "angle": 2.0 + i, "player": 1}
         for i, (x, z) in enumerate(unit_spots)
@@ -220,6 +238,8 @@ def main() -> int:
                     continue
                 x, y, w, h = geo
                 subprocess.run(["grim", "-g", f"{x},{y} {w}x{h}", str(target)], check=True)
+                if not args.full_size:
+                    compress(target)
                 taken.append(target)
                 print(f"[preview] saved {target}")
             if "[ARTPREVIEW] done" in line and args.keep_open:
