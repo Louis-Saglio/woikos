@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Entity parent="gaia/fauna_bear_brown">
+  <Identity>
+    <GenericName>Brown bear</GenericName>
+    <Tooltip>A solitary forest animal. Dangerous when attacked.</Tooltip>
+  </Identity>
+  <WoikosAnimal>
+    <Species>bear</Species>
+  </WoikosAnimal>
+</Entity>

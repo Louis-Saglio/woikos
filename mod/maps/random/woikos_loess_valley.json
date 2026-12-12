@@ -1,0 +1,10 @@
+{
+	"settings": {
+		"Name": "Loess valley",
+		"Script": "woikos_loess_valley.js",
+		"Description": "A river crosses a wooded loess plateau. Its open floodplain holds the best soils and the aurochs; oak and lime forests cover the plateau. Founders start on both banks.",
+		"Preview": "mainland.png",
+		"Keywords": [],
+		"CircularMap": false
+	}
+}

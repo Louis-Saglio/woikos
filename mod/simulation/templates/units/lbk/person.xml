@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A person of the Linear Pottery culture. Never used alone: a person's
+  template is "woikos/role_*|woikos/sex_*|woikos/stage_*|units/lbk/person"
+  (see WoikosPersonTemplate), so its sex, life stage and weapon are layers.
+  The defaults below (adult woman) only keep this file valid on its own.
+-->
+<Entity parent="template_unit_support">
+  <Builder>
+    <Rate>1.0</Rate>
+    <Entities datatype="tokens">
+      structures/{civ}/longhouse
+      structures/{civ}/granary
+      structures/{civ}/field
+      structures/{civ}/pen
+      structures/{civ}/well
+      structures/wallset_palisade
+    </Entities>
+  </Builder>
+  <Cost>
+    <Population>1</Population>
+    <BuildTime>1</BuildTime>
+  </Cost>
+  <Health>
+    <Max>60</Max>
+  </Health>
+  <Identity>
+    <Civ>lbk</Civ>
+    <Phenotype>female</Phenotype>
+    <GenericName>Linear Pottery villager</GenericName>
+    <Classes datatype="tokens">Person Citizen</Classes>
+    <VisibleClasses datatype="tokens">-Support</VisibleClasses>
+    <Icon>units/celt/support_female_citizen.png</Icon>
+  </Identity>
+  <Loot>
+    <xp>5</xp>
+  </Loot>
+  <ResourceGatherer>
+    <MaxDistance>2.0</MaxDistance>
+    <BaseSpeed>1.0</BaseSpeed>
+    <Rates>
+      <food.fruit>1.5</food.fruit>
+      <food.grain>2.0</food.grain>
+      <food.meat>3.0</food.meat>
+      <wood.tree>1.0</wood.tree>
+      <timber.tree>1.0</timber.tree>
+      <stone.rock>0.6</stone.rock>
+      <clay.pit>0.8</clay.pit>
+    </Rates>
+    <Capacities>
+      <food>10</food>
+      <wood>10</wood>
+      <timber>10</timber>
+      <stone>10</stone>
+      <clay>10</clay>
+    </Capacities>
+  </ResourceGatherer>
+  <Sound>
+    <SoundGroups>
+      <attack_melee>attack/weapon/sword.xml</attack_melee>
+      <attack_slaughter>attack/weapon/knife_attack.xml</attack_slaughter>
+      <build>resource/construction/con_wood.xml</build>
+      <gather_fruit>resource/foraging/forage_leaves.xml</gather_fruit>
+      <gather_grain>resource/farming/farm.xml</gather_grain>
+      <gather_meat>resource/gathering/gather_meat.xml</gather_meat>
+      <gather_tree>resource/lumbering/lumbering.xml</gather_tree>
+      <gather_rock>resource/mining/pickaxe.xml</gather_rock>
+      <gather_pit>resource/mining/pickaxe.xml</gather_pit>
+      <invalid_building_placement>interface/alarm/alarm_invalid_building_placement.xml</invalid_building_placement>
+      <order_attack>voice/{lang}/civ/civ_{phenotype}_attack.xml</order_attack>
+      <order_build>voice/{lang}/civ/civ_{phenotype}_build.xml</order_build>
+      <order_repair>voice/{lang}/civ/civ_{phenotype}_repair.xml</order_repair>
+    </SoundGroups>
+  </Sound>
+  <UnitAI>
+    <DefaultStance>passive</DefaultStance>
+    <CanPatrol>false</CanPatrol>
+    <Formations disable=""/>
+  </UnitAI>
+  <Vision>
+    <Range>40</Range>
+  </Vision>
+  <VisualActor>
+    <Actor>units/britons/citizen_{phenotype}.xml</Actor>
+  </VisualActor>
+  <WoikosPerson>
+    <Base>units/lbk/person</Base>
+    <Sex>female</Sex>
+    <Stage>adult</Stage>
+  </WoikosPerson>
+</Entity>

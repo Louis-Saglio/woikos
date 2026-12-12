@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Elders are weaker and slower, but speed up the learning of people working near them (skills.json). -->
+<Entity>
+  <Builder>
+    <Rate op="mul">0.75</Rate>
+  </Builder>
+  <Health>
+    <Max op="mul">0.7</Max>
+  </Health>
+  <Identity>
+    <GenericName>Elder</GenericName>
+    <Classes datatype="tokens">Elder</Classes>
+  </Identity>
+  <ResourceGatherer>
+    <BaseSpeed op="mul">0.75</BaseSpeed>
+  </ResourceGatherer>
+  <UnitMotion>
+    <WalkSpeed op="mul">0.8</WalkSpeed>
+  </UnitMotion>
+  <WoikosPerson>
+    <Stage>elder</Stage>
+  </WoikosPerson>
+</Entity>

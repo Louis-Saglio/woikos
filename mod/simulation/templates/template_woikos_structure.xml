@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Base of Woikos's buildings: no capture, no technologies, slow decay outside territory. -->
+<Entity parent="template_structure">
+  <Capturable disable=""/>
+  <Identity>
+    <Civ>lbk</Civ>
+  </Identity>
+  <TerritoryDecay>
+    <DecayRate>5</DecayRate>
+    <Territory>neutral enemy</Territory>
+  </TerritoryDecay>
+</Entity>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A young plant: it does not block walkers, and browsing herbivores eat it. -->
+<Entity parent="template_woikos_plant">
+  <Footprint>
+    <Circle radius="1.0"/>
+    <Height>2.0</Height>
+  </Footprint>
+  <Identity>
+    <GenericName>Sapling</GenericName>
+    <Tooltip>A young tree. Deer and cattle browse saplings; where they graze, the forest cannot advance.</Tooltip>
+  </Identity>
+  <Obstruction>
+    <Static width="0.8" depth="0.8"/>
+    <BlockMovement>false</BlockMovement>
+    <BlockPathfinding>false</BlockPathfinding>
+  </Obstruction>
+  <ResourceSupply>
+    <Max>10</Max>
+    <Type>wood.tree</Type>
+    <MaxGatherers>1</MaxGatherers>
+  </ResourceSupply>
+  <StatusBars>
+    <HeightOffset>3.0</HeightOffset>
+  </StatusBars>
+  <VisualActor>
+    <Actor>flora/trees/temperate_bush_biome.xml</Actor>
+  </VisualActor>
+</Entity>

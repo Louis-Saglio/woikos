@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No weapon taken: a knife for self-defence and butchering. -->
+<Entity>
+  <Attack>
+    <Melee>
+      <AttackName>Knife</AttackName>
+      <Damage>
+        <Hack>1.5</Hack>
+        <Pierce>0</Pierce>
+        <Crush>0</Crush>
+      </Damage>
+      <MaxRange>3</MaxRange>
+      <PrepareTime>500</PrepareTime>
+      <RepeatTime>1000</RepeatTime>
+    </Melee>
+    <Slaughter>
+      <AttackName>Slaughter</AttackName>
+      <Damage>
+        <Hack>1000</Hack>
+      </Damage>
+      <MaxRange>2</MaxRange>
+      <PrepareTime>900</PrepareTime>
+      <RepeatTime>1000</RepeatTime>
+      <RestrictedClasses datatype="tokens">!Domestic</RestrictedClasses>
+    </Slaughter>
+  </Attack>
+  <Identity>
+    <Classes datatype="tokens">Unarmed</Classes>
+  </Identity>
+  <WoikosPerson>
+    <Role>unarmed</Role>
+  </WoikosPerson>
+</Entity>

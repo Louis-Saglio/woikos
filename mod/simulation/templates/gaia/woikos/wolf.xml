@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Entity parent="gaia/fauna_wolf">
+  <Identity>
+    <GenericName>Wolf</GenericName>
+    <Tooltip>Packs hunt deer and boar, and unguarded livestock when game runs short. Wolves multiply when prey is plentiful.</Tooltip>
+  </Identity>
+  <UnitAI>
+    <DefaultStance>defensive</DefaultStance>
+  </UnitAI>
+  <WoikosAnimal>
+    <Species>wolf</Species>
+  </WoikosAnimal>
+</Entity>

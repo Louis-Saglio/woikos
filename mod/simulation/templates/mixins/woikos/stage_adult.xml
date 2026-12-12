@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Entity>
+  <Identity>
+    <GenericName>Adult</GenericName>
+    <Classes datatype="tokens">Adult</Classes>
+  </Identity>
+  <WoikosPerson>
+    <Stage>adult</Stage>
+  </WoikosPerson>
+</Entity>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The Linear Pottery longhouse: about 25 m by 7 m of oak posts, wattle and
+  daub walls and a thatched roof, home of one household. It roots the
+  village's territory, shelters people, stores some food and receives every
+  resource. It lasts about a generation before its posts rot.
+-->
+<Entity parent="template_woikos_structure">
+  <BuildRestrictions>
+    <Territory>own neutral</Territory>
+    <Category>Longhouse</Category>
+  </BuildRestrictions>
+  <Cost>
+    <BuildTime>240</BuildTime>
+    <Resources>
+      <wood>80</wood>
+      <timber>200</timber>
+      <clay>80</clay>
+    </Resources>
+  </Cost>
+  <Footprint>
+    <Square width="9.0" depth="28.0"/>
+    <Height>7.0</Height>
+  </Footprint>
+  <GarrisonHolder>
+    <Max>15</Max>
+    <BuffHeal>1</BuffHeal>
+    <EjectHealth>0.1</EjectHealth>
+    <EjectClassesOnDestroy datatype="tokens">Unit</EjectClassesOnDestroy>
+    <List datatype="tokens">Person</List>
+    <LoadingRange>2</LoadingRange>
+  </GarrisonHolder>
+  <Health>
+    <Max>1500</Max>
+    <SpawnEntityOnDeath>decay|rubble/rubble_wood_3x3</SpawnEntityOnDeath>
+  </Health>
+  <Identity>
+    <GenericName>Longhouse</GenericName>
+    <Tooltip>Home of one household: room for births, near water. Roots the village territory. Receives all resources and keeps some food. Its posts rot after about a generation: repair it with new timber.</Tooltip>
+    <Classes datatype="tokens">Longhouse House</Classes>
+    <VisibleClasses datatype="tokens">Village House</VisibleClasses>
+    <Icon>structures/house.png</Icon>
+  </Identity>
+  <Obstruction>
+    <Static width="8.0" depth="27.0"/>
+  </Obstruction>
+  <Population>
+    <Bonus>10</Bonus>
+  </Population>
+  <ResourceDropsite>
+    <Types>food wood timber stone clay</Types>
+    <Sharable>false</Sharable>
+  </ResourceDropsite>
+  <Sound>
+    <SoundGroups>
+      <select>interface/select/building/sel_house.xml</select>
+      <constructed>interface/complete/building/complete_house.xml</constructed>
+    </SoundGroups>
+  </Sound>
+  <StatusBars>
+    <HeightOffset>10.0</HeightOffset>
+  </StatusBars>
+  <TerritoryInfluence>
+    <Root>true</Root>
+    <Radius>70</Radius>
+    <Weight>10000</Weight>
+  </TerritoryInfluence>
+  <Vision>
+    <Range>40</Range>
+  </Vision>
+  <VisualActor>
+    <Actor>structures/celts/longhouse.xml</Actor>
+    <FoundationActor>structures/fndn_2x7.xml</FoundationActor>
+  </VisualActor>
+  <WoikosHouse>
+    <Room>10</Room>
+    <WaterRange>180</WaterRange>
+    <Lifespan>25</Lifespan>
+    <DecayPerYear>0.1</DecayPerYear>
+  </WoikosHouse>
+  <WoikosStore>
+    <Capacity>150</Capacity>
+  </WoikosStore>
+</Entity>

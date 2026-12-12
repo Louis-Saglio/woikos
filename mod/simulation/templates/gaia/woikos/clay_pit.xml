@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A clay bed on a river bank: clay for pottery and for the daub of walls. -->
+<Entity parent="template_gaia_rock">
+  <Identity>
+    <GenericName>Clay bed</GenericName>
+    <Tooltip>Clay for daub and pottery.</Tooltip>
+    <Icon>gaia/geology_metal.png</Icon>
+  </Identity>
+  <Minimap>
+    <Type>food</Type>
+    <Color r="176" g="104" b="64"/>
+  </Minimap>
+  <ResourceSupply>
+    <Max>2000</Max>
+    <Type>clay.pit</Type>
+    <MaxGatherers>8</MaxGatherers>
+  </ResourceSupply>
+  <VisualActor>
+    <Actor>geology/metal_badlands_round.xml</Actor>
+  </VisualActor>
+</Entity>

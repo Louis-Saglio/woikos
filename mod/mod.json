@@ -1,0 +1,10 @@
+{
+	"name": "woikos",
+	"version": "0.1.0",
+	"label": "Woikos",
+	"url": "https://github.com/Louis-Saglio/woikos",
+	"description": "A Neolithic real-time strategy game: found a village of the Linear Pottery culture and make it last ten generations in a living landscape.",
+	"dependencies": [
+		"0ad=0.28.0"
+	]
+}

@@ -1,0 +1,16 @@
+{
+	"code": "stone",
+	"name": "Stone",
+	"description": "Flint and hard rock for tools: work wears them out.",
+	"order": 4,
+	"subtypes": {
+		"rock": "Rock"
+	},
+	"properties": [
+		"barterable",
+		"tradable",
+		"tributable"
+	],
+	"truePrice": 100,
+	"aiAnalysisInfluenceGroup": "sparse"
+}

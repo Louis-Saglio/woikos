@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Entity parent="gaia/fauna_cattle_cow">
+  <Identity>
+    <Requirements disable=""/>
+    <GenericName>Cattle</GenericName>
+    <Tooltip>The village's herd: a larder on legs, and manure for the fields. Breeds on open pasture.</Tooltip>
+  </Identity>
+  <ResourceSupply>
+    <Max>250</Max>
+  </ResourceSupply>
+  <Auras disable=""/>
+  <WoikosAnimal>
+    <Species>cattle</Species>
+  </WoikosAnimal>
+</Entity>

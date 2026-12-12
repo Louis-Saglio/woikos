@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A permanent garden of emmer and einkorn. Harvests wear its fertility down;
+  manure from livestock kept nearby builds it up again.
+-->
+<Entity parent="template_structure_resource_field">
+  <Capturable disable=""/>
+  <Cost>
+    <BuildTime>40</BuildTime>
+    <Resources>
+      <wood>30</wood>
+    </Resources>
+  </Cost>
+  <Footprint>
+    <Square width="20.0" depth="20.0"/>
+    <Height>2.0</Height>
+  </Footprint>
+  <Identity>
+    <Civ>lbk</Civ>
+    <GenericName>Garden field</GenericName>
+    <Tooltip>Grows emmer and einkorn. Each harvest lowers its fertility; livestock kept nearby manures it back. A field left unharvested for six years returns to the wild.</Tooltip>
+  </Identity>
+  <Obstruction>
+    <Static width="18.0" depth="18.0"/>
+  </Obstruction>
+  <ResourceSupply>
+    <MaxGatherers>4</MaxGatherers>
+  </ResourceSupply>
+  <VisualActor>
+    <Actor>structures/plot_field_temp.xml</Actor>
+  </VisualActor>
+  <WoikosField>
+    <MinFertility>0.35</MinFertility>
+    <Depletion>0.0006</Depletion>
+    <Manure>0.02</Manure>
+    <ManureRange>45</ManureRange>
+    <MaxManure>0.15</MaxManure>
+    <AbandonYears>6</AbandonYears>
+  </WoikosField>
+</Entity>

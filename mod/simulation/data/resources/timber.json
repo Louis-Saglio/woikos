@@ -1,0 +1,16 @@
+{
+	"code": "timber",
+	"name": "Timber",
+	"description": "Large oak posts, split from mature oaks only: longhouses need them.",
+	"order": 3,
+	"subtypes": {
+		"tree": "Mature oak"
+	},
+	"properties": [
+		"barterable",
+		"tradable",
+		"tributable"
+	],
+	"truePrice": 100,
+	"aiAnalysisInfluenceGroup": "abundant"
+}

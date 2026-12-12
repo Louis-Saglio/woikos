@@ -1,0 +1,87 @@
+{
+	"_doc": "People: life stages, food, births and deaths. Ages are in game years. Rates are per year unless named otherwise. Food is in the game's food units.",
+	"Stages": {
+		"child": {
+			"MinAge": 0,
+			"FoodPerYear": 20
+		},
+		"adolescent": {
+			"MinAge": 12,
+			"FoodPerYear": 32
+		},
+		"adult": {
+			"MinAge": 16,
+			"FoodPerYear": 40
+		},
+		"elder": {
+			"MinAge": 45,
+			"FoodPerYear": 30
+		}
+	},
+	"Fertility": {
+		"MinAge": 16,
+		"MaxAge": 40,
+		"BirthInterval": 2.5,
+		"MinFoodRatio": 0.5,
+		"_doc": "A fertile woman gives birth with probability 1/BirthInterval a year, scaled down linearly when the last year's food ratio (eaten/needed) falls from 1 to MinFoodRatio, and only while the village has room in houses with water."
+	},
+	"Mortality": {
+		"_doc": "Yearly probability of death by age band (disease, accidents). Elders also die of old age at an age drawn when they become elders.",
+		"ByAge": [
+			{
+				"MaxAge": 1,
+				"Rate": 0.15
+			},
+			{
+				"MaxAge": 5,
+				"Rate": 0.05
+			},
+			{
+				"MaxAge": 12,
+				"Rate": 0.02
+			},
+			{
+				"MaxAge": 16,
+				"Rate": 0.01
+			},
+			{
+				"MaxAge": 45,
+				"Rate": 0.01
+			},
+			{
+				"MaxAge": 200,
+				"Rate": 0.02
+			}
+		],
+		"OldAge": {
+			"MinYearsAsElder": 2,
+			"MaxYearsAsElder": 22,
+			"WarningYears": 2
+		}
+	},
+	"Famine": {
+		"_doc": "When the year's food ratio is below SevereRatio, people starve in a fixed order (youngest children, then elders, then the rest): the number of deaths is Lethality x missing share x population. Below WorkPenaltyRatio, work slows by WorkPenalty.",
+		"SevereRatio": 0.75,
+		"Lethality": 0.5,
+		"WorkPenaltyRatio": 0.5,
+		"WorkPenalty": 0.7,
+		"ChildMortalityBonus": 0.1
+	},
+	"Storage": {
+		"_doc": "Food above the village's storage capacity spoils at SpoilageRate a year. Capacity: Base + what houses and granaries add (their WoikosStore component).",
+		"Base": 100,
+		"SpoilageRate": 0.4
+	},
+	"FounderSkill": {
+		"Min": 0.15,
+		"Max": 0.55
+	},
+	"StartingResources": {
+		"_doc": "What the founders carry when they arrive: seed grain and provisions, a few flint blades. Replaces the game setup's starting resources.",
+		"food": 300,
+		"wood": 40,
+		"timber": 0,
+		"stone": 80,
+		"clay": 0
+	}
+}

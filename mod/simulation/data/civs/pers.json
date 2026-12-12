@@ -1,0 +1,13 @@
+{
+	"_doc": "Woikos hides 0 A.D.'s civilisations from the game setup.",
+	"Code": "pers",
+	"Culture": "pers",
+	"Music": [],
+	"CivBonuses": [],
+	"StartEntities": [],
+	"AINames": [
+		"pers"
+	],
+	"SkirmishReplacements": {},
+	"SelectableInGameSetup": false
+}

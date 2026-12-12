@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Entity>
+  <Identity>
+    <Phenotype>male</Phenotype>
+    <Classes datatype="tokens">Male</Classes>
+  </Identity>
+  <WoikosPerson>
+    <Sex>male</Sex>
+  </WoikosPerson>
+</Entity>

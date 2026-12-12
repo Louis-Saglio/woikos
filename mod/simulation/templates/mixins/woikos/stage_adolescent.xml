@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adolescents are weaker and not yet fertile, but learn faster (skills.json). -->
+<Entity>
+  <Builder>
+    <Rate op="mul">0.8</Rate>
+  </Builder>
+  <Health>
+    <Max op="mul">0.8</Max>
+  </Health>
+  <Identity>
+    <GenericName>Adolescent</GenericName>
+    <Classes datatype="tokens">Adolescent</Classes>
+  </Identity>
+  <ResourceGatherer>
+    <BaseSpeed op="mul">0.8</BaseSpeed>
+  </ResourceGatherer>
+  <WoikosPerson>
+    <Stage>adolescent</Stage>
+  </WoikosPerson>
+</Entity>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Base of Woikos's trees and shrubs (WoikosPlant: they grow, seed and die). -->
+<Entity parent="template_gaia_tree">
+  <Identity>
+    <Classes datatype="tokens">Plant</Classes>
+  </Identity>
+</Entity>

@@ -1,0 +1,56 @@
+{
+	"Code": "lbk",
+	"Culture": "lbk",
+	"Music": [
+		{
+			"File": "Highland_Mist.ogg",
+			"Type": "peace"
+		},
+		{
+			"File": "Mountain_Idyll.ogg",
+			"Type": "peace"
+		},
+		{
+			"File": "As_Seasons_Change.ogg",
+			"Type": "peace"
+		},
+		{
+			"File": "Celtica.ogg",
+			"Type": "peace"
+		}
+	],
+	"CivBonuses": [],
+	"StartEntities": [
+		{
+			"Template": "woikos/role_unarmed|woikos/sex_female|woikos/stage_adult|units/lbk/person",
+			"Count": 2
+		},
+		{
+			"Template": "woikos/role_unarmed|woikos/sex_male|woikos/stage_adult|units/lbk/person",
+			"Count": 2
+		},
+		{
+			"Template": "woikos/role_unarmed|woikos/sex_female|woikos/stage_adolescent|units/lbk/person"
+		},
+		{
+			"Template": "gaia/woikos/cattle",
+			"Count": 3
+		},
+		{
+			"Template": "gaia/woikos/sheep",
+			"Count": 2
+		}
+	],
+	"AINames": [
+		"Valley of the Lime",
+		"Clan of the Ox",
+		"Riverbank folk",
+		"People of the Spiral",
+		"House of the Heron",
+		"Hill of Hazels",
+		"Ford people",
+		"Clan of the Elm"
+	],
+	"SkirmishReplacements": {},
+	"SelectableInGameSetup": true
+}

@@ -1,0 +1,5 @@
+{
+	"_doc": "Game time. One year lasts YearLength ms; yearly systems are spread over Slices equal steps so that no single turn does a whole year of work.",
+	"YearLength": 40000,
+	"Slices": 40
+}

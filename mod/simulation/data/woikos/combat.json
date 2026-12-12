@@ -1,0 +1,35 @@
+{
+	"_doc": "Combat roles a person can take from the role menu. Skill: the activity whose experience improves the role. Damage multiplier = MinOutput + (MaxOutput - MinOutput) * skill.",
+	"Roles": {
+		"unarmed": {
+			"Name": "Unarmed",
+			"Skill": null,
+			"Icon": "stances/passive.png"
+		},
+		"bow": {
+			"Name": "Bow",
+			"Skill": "hunt",
+			"Icon": "stances/aggressive.png"
+		},
+		"axe": {
+			"Name": "Axe",
+			"Skill": "fell",
+			"Icon": "stances/defensive.png"
+		},
+		"adze": {
+			"Name": "Adze",
+			"Skill": "build",
+			"Icon": "stances/standground.png"
+		}
+	},
+	"MinOutput": 0.7,
+	"MaxOutput": 1.3,
+	"SexDamage": {
+		"female": 0.9,
+		"male": 1.1
+	},
+	"SexHealth": {
+		"female": 0.9,
+		"male": 1.1
+	}
+}

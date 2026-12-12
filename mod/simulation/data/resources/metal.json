@@ -1,0 +1,17 @@
+{
+	"_doc": "Woikos: this file replaces 0 A.D.'s metal (Woikos has no metal).",
+	"code": "clay",
+	"name": "Clay",
+	"description": "Dig from clay beds on river banks: daub for walls, pottery.",
+	"order": 5,
+	"subtypes": {
+		"pit": "Clay bed"
+	},
+	"properties": [
+		"barterable",
+		"tradable",
+		"tributable"
+	],
+	"truePrice": 100,
+	"aiAnalysisInfluenceGroup": "sparse"
+}

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Children cannot be controlled: they wander around, eat and grow up. -->
+<Entity>
+  <Builder disable=""/>
+  <Health>
+    <Max op="mul">0.4</Max>
+  </Health>
+  <Identity>
+    <GenericName>Child</GenericName>
+    <Classes datatype="tokens">Child</Classes>
+    <Controllable>false</Controllable>
+  </Identity>
+  <ResourceGatherer disable=""/>
+  <UnitAI>
+    <DefaultStance>passive</DefaultStance>
+    <RoamDistance>6.0</RoamDistance>
+    <RoamTimeMin>2000</RoamTimeMin>
+    <RoamTimeMax>6000</RoamTimeMax>
+    <FeedTimeMin>4000</FeedTimeMin>
+    <FeedTimeMax>15000</FeedTimeMax>
+  </UnitAI>
+  <UnitMotion>
+    <WalkSpeed op="mul">0.75</WalkSpeed>
+  </UnitMotion>
+  <Vision>
+    <Range>12</Range>
+  </Vision>
+  <WoikosPerson>
+    <Stage>child</Stage>
+  </WoikosPerson>
+</Entity>

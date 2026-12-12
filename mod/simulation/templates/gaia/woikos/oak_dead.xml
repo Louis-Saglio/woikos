@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Entity parent="template_woikos_plant">
+  <Identity>
+    <GenericName>Dead oak</GenericName>
+    <Tooltip>A standing dead oak: firewood.</Tooltip>
+  </Identity>
+  <ResourceSupply>
+    <Max>80</Max>
+    <Type>wood.tree</Type>
+    <MaxGatherers>4</MaxGatherers>
+  </ResourceSupply>
+  <VisualActor>
+    <Actor>flora/trees/oak_dead.xml</Actor>
+  </VisualActor>
+  <WoikosPlant>
+    <Species>oak</Species>
+    <Stage>dead</Stage>
+  </WoikosPlant>
+</Entity>

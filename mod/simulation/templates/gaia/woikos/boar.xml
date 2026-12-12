@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Entity parent="gaia/fauna_boar">
+  <Identity>
+    <GenericName>Wild boar</GenericName>
+    <Tooltip>Lives in the forest. Many young a year. Fights back.</Tooltip>
+  </Identity>
+  <ResourceSupply>
+    <Max>120</Max>
+  </ResourceSupply>
+  <WoikosAnimal>
+    <Species>boar</Species>
+  </WoikosAnimal>
+</Entity>

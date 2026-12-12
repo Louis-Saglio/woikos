@@ -1,0 +1,59 @@
+{
+	"_doc": "Experience per activity. A skill s in [0, 1] grows with practice: ds/dt = (1 - s) / LearningTime for each second spent on the activity, times the learner's age factor and the elder bonus. Output is multiplied by MinOutput + (MaxOutput - MinOutput) * s.",
+	"Activities": {
+		"gather": {
+			"Name": "Gathering",
+			"Wear": 0
+		},
+		"farm": {
+			"Name": "Farming",
+			"Wear": 0.025
+		},
+		"hunt": {
+			"Name": "Hunting",
+			"Wear": 0.06
+		},
+		"fell": {
+			"Name": "Felling",
+			"Wear": 0.06
+		},
+		"quarry": {
+			"Name": "Quarrying",
+			"Wear": 0.03
+		},
+		"build": {
+			"Name": "Building",
+			"Wear": 0.03
+		},
+		"herd": {
+			"Name": "Herding",
+			"Wear": 0
+		}
+	},
+	"ResourceActivity": {
+		"food.fruit": "gather",
+		"food.grain": "farm",
+		"food.meat": "hunt",
+		"wood.tree": "fell",
+		"timber.tree": "fell",
+		"stone.rock": "quarry",
+		"clay.pit": "quarry"
+	},
+	"LearningTime": 320,
+	"MinOutput": 0.7,
+	"MaxOutput": 1.5,
+	"AgeLearningFactor": {
+		"child": 0,
+		"adolescent": 1.6,
+		"adult": 1,
+		"elder": 0.5
+	},
+	"ElderTeaching": {
+		"Range": 20,
+		"Factor": 1.5
+	},
+	"UpdateThreshold": 0.02,
+	"_wearDoc": "Wear: stone consumed per second of the activity (tools worn and lost). Without stone, activities that wear tools run at NoToolsOutput.",
+	"NoToolsOutput": 0.55,
+	"NoToolsPierce": 0.6
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Entity parent="template_player">
+  <Identity>
+    <Civ>lbk</Civ>
+    <GenericName>Linear Pottery</GenericName>
+    <History>Farmers of central Europe around 5500-5000 BC, named after the bands incised on their pottery. Their ancestors came from Anatolia; pioneer groups spread along the loess valleys, each household in its timber longhouse, growing emmer and einkorn in manured gardens and keeping cattle.</History>
+    <Icon>emblems/emblem_celts.png</Icon>
+  </Identity>
+  <WoikosVillage/>
+</Entity>

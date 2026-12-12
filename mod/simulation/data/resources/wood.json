@@ -1,0 +1,16 @@
+{
+	"code": "wood",
+	"name": "Wood",
+	"description": "Young trees, dead wood and hazel rods: wattle, fences, fuel.",
+	"order": 2,
+	"subtypes": {
+		"tree": "Tree"
+	},
+	"properties": [
+		"barterable",
+		"tradable",
+		"tributable"
+	],
+	"truePrice": 100,
+	"aiAnalysisInfluenceGroup": "abundant"
+}

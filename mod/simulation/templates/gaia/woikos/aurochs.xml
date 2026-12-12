@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Entity parent="gaia/fauna_cattle_bull">
+  <Identity>
+    <GenericName>Aurochs</GenericName>
+    <Tooltip>The wild ox of open land and floodplains: much meat, and dangerous.</Tooltip>
+  </Identity>
+  <ResourceSupply>
+    <Max>350</Max>
+  </ResourceSupply>
+  <Health>
+    <Max>250</Max>
+  </Health>
+  <WoikosAnimal>
+    <Species>aurochs</Species>
+  </WoikosAnimal>
+</Entity>

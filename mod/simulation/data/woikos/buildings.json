@@ -1,0 +1,4 @@
+{
+	"_doc": "Buildings. RepairCostShare: repairing a building from 0 to full hitpoints costs this share of its construction cost.",
+	"RepairCostShare": 0.6
+}

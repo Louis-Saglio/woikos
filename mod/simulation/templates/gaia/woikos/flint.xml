@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A flint outcrop: stone for blades, arrowheads and axes. -->
+<Entity parent="template_gaia_rock">
+  <Identity>
+    <GenericName>Flint outcrop</GenericName>
+    <Tooltip>Flint for blades, sickles and arrowheads. Work wears tools out and uses stone.</Tooltip>
+  </Identity>
+  <ResourceSupply>
+    <Max>1500</Max>
+    <MaxGatherers>8</MaxGatherers>
+  </ResourceSupply>
+  <VisualActor>
+    <Actor>geology/stone_granite_med.xml</Actor>
+  </VisualActor>
+</Entity>

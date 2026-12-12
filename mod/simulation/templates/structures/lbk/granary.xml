@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A raised store for grain: keeps food through dry phases, and is a target for raiders. -->
+<Entity parent="template_woikos_structure">
+  <BuildRestrictions>
+    <Category>Granary</Category>
+  </BuildRestrictions>
+  <Cost>
+    <BuildTime>80</BuildTime>
+    <Resources>
+      <wood>60</wood>
+      <timber>40</timber>
+      <clay>40</clay>
+    </Resources>
+  </Cost>
+  <Footprint>
+    <Square width="7.0" depth="7.0"/>
+    <Height>5.0</Height>
+  </Footprint>
+  <Health>
+    <Max>600</Max>
+    <SpawnEntityOnDeath>decay|rubble/rubble_stone_2x2</SpawnEntityOnDeath>
+  </Health>
+  <Identity>
+    <GenericName>Granary</GenericName>
+    <Tooltip>Keeps 600 food from spoiling. Receives food.</Tooltip>
+    <Classes datatype="tokens">Granary</Classes>
+    <VisibleClasses datatype="tokens">Economic</VisibleClasses>
+    <Icon>structures/farmstead.png</Icon>
+  </Identity>
+  <Obstruction>
+    <Static width="6.0" depth="6.0"/>
+  </Obstruction>
+  <ResourceDropsite>
+    <Types>food</Types>
+    <Sharable>false</Sharable>
+  </ResourceDropsite>
+  <TerritoryInfluence>
+    <Root>false</Root>
+    <Radius>20</Radius>
+    <Weight>65535</Weight>
+  </TerritoryInfluence>
+  <Vision>
+    <Range>20</Range>
+  </Vision>
+  <VisualActor>
+    <Actor>structures/celts/farmstead.xml</Actor>
+    <FoundationActor>structures/fndn_3x3.xml</FoundationActor>
+  </VisualActor>
+  <WoikosStore>
+    <Capacity>600</Capacity>
+  </WoikosStore>
+</Entity>
