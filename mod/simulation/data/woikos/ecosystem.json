@@ -1,30 +1,33 @@
 {
 	"_doc": "Living landscape. Each plant and wild animal is settled once a game year, in the calendar slice of its entity id. Probabilities are per year. Distances in metres. A plant's stage is its template: a stage change replaces the entity. A stage marked Grows advances faster or slower with the climate's Growth factor; ageing and decay do not.",
+	"_stagesDoc": "A plant leaves its stage with probability 1/MeanYears a year, so stage durations vary around their mean. Oak: post-grade after ~60 years on average (research: 80-130; shortened so that a game of ten generations sees oaks mature), then ~250 years as a mature tree. Lime: a little faster. Hazel: nuts within ~5 years.",
 	"Plants": {
 		"oak": {
 			"Stages": {
 				"sapling": {
 					"Template": "gaia/woikos/oak_sapling",
-					"MeanYears": 8,
+					"MeanYears": 10,
 					"Next": "young",
 					"Grows": true
 				},
 				"young": {
 					"Template": "gaia/woikos/oak_young",
-					"MeanYears": 30,
+					"MeanYears": 50,
 					"Next": "mature",
 					"Grows": true
 				},
 				"mature": {
 					"Template": "gaia/woikos/oak_mature",
-					"MeanYears": 260,
+					"MeanYears": 250,
 					"Next": "dead",
-					"Seeds": 0.3
+					"Seeds": 0.3,
+					"Canopy": true
 				},
 				"dead": {
 					"Template": "gaia/woikos/oak_dead",
 					"MeanYears": 12,
-					"Next": null
+					"Next": null,
+					"Canopy": false
 				}
 			}
 		},
@@ -32,26 +35,28 @@
 			"Stages": {
 				"sapling": {
 					"Template": "gaia/woikos/lime_sapling",
-					"MeanYears": 6,
+					"MeanYears": 8,
 					"Next": "young",
 					"Grows": true
 				},
 				"young": {
 					"Template": "gaia/woikos/lime_young",
-					"MeanYears": 20,
+					"MeanYears": 35,
 					"Next": "mature",
 					"Grows": true
 				},
 				"mature": {
 					"Template": "gaia/woikos/lime_mature",
-					"MeanYears": 180,
+					"MeanYears": 200,
 					"Next": "dead",
-					"Seeds": 0.35
+					"Seeds": 0.35,
+					"Canopy": true
 				},
 				"dead": {
 					"Template": "gaia/woikos/lime_dead",
 					"MeanYears": 8,
-					"Next": null
+					"Next": null,
+					"Canopy": false
 				}
 			}
 		},
@@ -59,13 +64,13 @@
 			"Stages": {
 				"sapling": {
 					"Template": "gaia/woikos/hazel_sapling",
-					"MeanYears": 3,
+					"MeanYears": 5,
 					"Next": "mature",
 					"Grows": true
 				},
 				"mature": {
 					"Template": "gaia/woikos/hazel",
-					"MeanYears": 40,
+					"MeanYears": 45,
 					"Next": null,
 					"Seeds": 0.4,
 					"ShadeIntolerant": true
@@ -74,34 +79,42 @@
 		}
 	},
 	"Seeding": {
-		"_doc": "A seed lands at a random distance in [MinRange, MaxRange] (or, with probability LongRangeChance, up to LongRange: acorns cached by jays). It takes only on free ground: no plant closer than Spacing, fewer than CrowdingMax plants within CrowdingRadius (more for shade-intolerant species counts double), no structure within StructureClearance.",
+		"_doc": "A seed lands at a random distance in [MinRange, MaxRange], or with probability LongRangeChance up to LongRange (acorns cached by jays: mean ~70 m, 95 % within 200 m). It takes only on free ground: no plant closer than Spacing, fewer than CrowdingMax plants within CrowdingRadius, no structure within StructureClearance; a shade-intolerant species (hazel) also needs no canopy tree (a stage marked Canopy) within ShadeRadius.",
 		"MinRange": 4,
-		"MaxRange": 18,
-		"LongRangeChance": 0.05,
-		"LongRange": 90,
+		"MaxRange": 25,
+		"LongRangeChance": 0.15,
+		"LongRange": 150,
 		"Spacing": 3.5,
-		"CrowdingRadius": 8,
-		"CrowdingMax": 3,
-		"StructureClearance": 14
+		"CrowdingRadius": 14,
+		"CrowdingMax": 2,
+		"StructureClearance": 14,
+		"ShadeRadius": 10
+	},
+	"Flooding": {
+		"_doc": "Floods kill saplings on low ground: a sapling standing less than Height metres above the water dies with probability Rate a year (Height scales with the climate's Floods factor). This keeps floodplain meadows open.",
+		"Height": 2.0,
+		"Rate": 0.6
 	},
 	"Browsing": {
-		"_doc": "Each herbivore within Radius of a sapling eats it with probability Rate a year.",
-		"Radius": 22,
-		"Rate": 0.07
+		"_doc": "Each herbivore within Radius of a sapling eats it with probability Rate a year (research: browsing cuts sapling recruitment to ~0.3 at ~10 ungulates/km2).",
+		"Radius": 25,
+		"Rate": 0.08
 	},
 	"Habitat": {
 		"_doc": "Tree cover around a point: plants within Radius divided by FullCover (capped at 1).",
 		"Radius": 24,
 		"FullCover": 22
 	},
+	"_densityDoc": "Density: animals per km2 in the best habitat. Game densities are ~3-5x those of Bialowieza (red deer 4.6, boar 3.0, aurochs ~0.2, wolves 0.023/km2) so that a map of a few km2 holds herds at all; wolves eat ~1 deer a year each (real: ~50 prey). A species' capacity around an animal is Density x area of the disk of DensityRadius x habitat quality (tree cover) at the animal's place; the disk is large enough to hold a few herds.",
+	"_immigrationDoc": "The map is part of a larger land. Once a year, a wild species whose count on the map is below Immigration.BelowPerKm2 x the map's area has probability Chance of seeing a herd of Herd animals walk in from a random edge: a hunted-out valley refills from its neighbours, and no species dies out for good.",
 	"Animals": {
 		"red_deer": {
 			"Templates": [
 				"gaia/woikos/red_deer"
 			],
 			"Birth": 0.45,
-			"Death": 0.1,
-			"Density": 28,
+			"Death": 0.12,
+			"Density": 20,
 			"Habitat": [
 				[
 					0,
@@ -113,53 +126,69 @@
 				],
 				[
 					1,
-					0.45
+					0.5
 				]
 			],
-			"DensityRadius": 90,
+			"DensityRadius": 600,
 			"Herd": {
 				"Min": 3,
 				"Max": 9,
 				"Cohesion": 30
 			},
-			"Browser": true
+			"Browser": true,
+			"Immigration": {
+				"BelowPerKm2": 3,
+				"Chance": 0.25,
+				"Herd": [
+					3,
+					5
+				]
+			}
 		},
 		"boar": {
 			"Templates": [
 				"gaia/woikos/boar"
 			],
-			"Birth": 0.9,
-			"Death": 0.3,
-			"Density": 14,
+			"Birth": 1.0,
+			"Death": 0.35,
+			"Density": 12,
 			"Habitat": [
 				[
 					0,
-					0.15
+					0.1
 				],
 				[
 					0.4,
-					0.7
+					0.6
 				],
 				[
 					1,
 					1
 				]
 			],
-			"DensityRadius": 80,
+			"DensityRadius": 500,
 			"Herd": {
 				"Min": 2,
-				"Max": 7,
+				"Max": 8,
 				"Cohesion": 25
 			},
-			"Browser": false
+			"Browser": false,
+			"Immigration": {
+				"BelowPerKm2": 2,
+				"Chance": 0.2,
+				"Herd": [
+					2,
+					4
+				]
+			}
 		},
 		"aurochs": {
 			"Templates": [
 				"gaia/woikos/aurochs"
 			],
-			"Birth": 0.3,
-			"Death": 0.07,
-			"Density": 6,
+			"Birth": 0.25,
+			"Death": 0.06,
+			"Density": 4,
 			"Habitat": [
 				[
 					0,
@@ -167,32 +196,40 @@
 				],
 				[
 					0.35,
-					0.6
+					0.5
 				],
 				[
-					1,
-					0.1
+					0.8,
+					0.05
 				]
 			],
-			"DensityRadius": 120,
+			"DensityRadius": 900,
 			"Herd": {
 				"Min": 3,
-				"Max": 10,
+				"Max": 12,
 				"Cohesion": 35
 			},
-			"Browser": true
+			"Browser": true,
+			"Immigration": {
+				"BelowPerKm2": 0.6,
+				"Chance": 0.1,
+				"Herd": [
+					3,
+					5
+				]
+			}
 		},
 		"wolf": {
 			"Templates": [
 				"gaia/woikos/wolf"
 			],
-			"Birth": 0.8,
+			"Birth": 0.7,
 			"Death": 0.15,
-			"Density": 4,
+			"Density": 1.5,
 			"Habitat": [
 				[
 					0,
-					0.5
+					0.6
 				],
 				[
 					0.5,
@@ -203,16 +240,16 @@
 					1
 				]
 			],
-			"DensityRadius": 200,
+			"DensityRadius": 1200,
 			"Herd": {
 				"Min": 2,
-				"Max": 7,
+				"Max": 6,
 				"Cohesion": 40
 			},
 			"Browser": false,
 			"Predator": {
 				"_doc": "A wolf needs FoodPerYear. A pack is hungry while it has eaten less than HungerThreshold of what it needed so far this year; it then hunts the nearest prey within HuntRange of its leader, wild prey first, livestock only when no wild prey is in range and no person is within GuardRange of it. Births scale with the fed ratio of the last year; starvation adds (1 - fed ratio) x StarvationDeath to the death rate.",
-				"FoodPerYear": 160,
+				"FoodPerYear": 100,
 				"Prey": [
 					"red_deer",
 					"boar",
@@ -224,6 +261,14 @@
 				"StarvationDeath": 0.5,
 				"GuardRange": 30,
 				"KillRange": 5
+			},
+			"Immigration": {
+				"BelowPerKm2": 0.4,
+				"Chance": 0.08,
+				"Herd": [
+					2,
+					4
+				]
 			}
 		},
 		"bear": {
@@ -231,8 +276,8 @@
 				"gaia/woikos/bear"
 			],
 			"Birth": 0.25,
-			"Death": 0.08,
-			"Density": 1.5,
+			"Death": 0.06,
+			"Density": 0.25,
 			"Habitat": [
 				[
 					0,
@@ -247,37 +292,45 @@
 					1
 				]
 			],
-			"DensityRadius": 250,
+			"DensityRadius": 1200,
 			"Herd": {
 				"Min": 1,
 				"Max": 1,
 				"Cohesion": 0
 			},
-			"Browser": false
+			"Browser": false,
+			"Immigration": {
+				"BelowPerKm2": 0.1,
+				"Chance": 0.04,
+				"Herd": [
+					1,
+					1
+				]
+			}
 		},
 		"cattle": {
 			"Templates": [
 				"gaia/woikos/cattle"
 			],
 			"Domestic": true,
-			"Birth": 0.35,
+			"Birth": 0.3,
 			"Death": 0.08,
-			"Density": 60,
+			"Density": 25,
 			"Habitat": [
 				[
 					0,
 					1
 				],
 				[
-					0.3,
-					0.6
+					0.35,
+					0.5
 				],
 				[
-					0.7,
-					0.1
+					0.8,
+					0.15
 				]
 			],
-			"DensityRadius": 60,
+			"DensityRadius": 300,
 			"Herd": {
 				"Min": 1,
 				"Max": 1000,
@@ -290,24 +343,24 @@
 				"gaia/woikos/sheep"
 			],
 			"Domestic": true,
-			"Birth": 0.5,
+			"Birth": 0.45,
 			"Death": 0.1,
-			"Density": 90,
+			"Density": 40,
 			"Habitat": [
 				[
 					0,
 					1
 				],
 				[
-					0.3,
-					0.7
+					0.35,
+					0.5
 				],
 				[
-					0.7,
-					0.15
+					0.8,
+					0.1
 				]
 			],
-			"DensityRadius": 60,
+			"DensityRadius": 300,
 			"Herd": {
 				"Min": 1,
 				"Max": 1000,

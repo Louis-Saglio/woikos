@@ -79,8 +79,7 @@ function WoikosRandomPointAround(centre, minRange, maxRange, margin = 12)
 	const angle = randFloat(0, 2 * Math.PI);
 	const distance = randFloat(minRange, maxRange);
 	const point = new Vector2D(centre.x + distance * Math.cos(angle), centre.y + distance * Math.sin(angle));
-	const cmpTerrain = Engine.QueryInterface(SYSTEM_ENTITY, IID_Terrain);
-	const size = cmpTerrain.GetMapSize();
+	const size = WoikosMapSize();
 	if (point.x < margin || point.y < margin || point.x > size - margin || point.y > size - margin)
 		return undefined;
 	const cmpRangeManager = Engine.QueryInterface(SYSTEM_ENTITY, IID_RangeManager);
@@ -91,6 +90,53 @@ function WoikosRandomPointAround(centre, minRange, maxRange, margin = 12)
 			return undefined;
 	}
 	return point;
+}
+
+/**
+ * Height of the ground above the water surface at a point (negative under water).
+ */
+function WoikosHeightAboveWater(point)
+{
+	const ground = Engine.QueryInterface(SYSTEM_ENTITY, IID_Terrain).GetGroundLevel(point.x, point.y);
+	const water = Engine.QueryInterface(SYSTEM_ENTITY, IID_WaterManager)?.GetWaterLevel(point.x, point.y) ?? -Infinity;
+	return ground - water;
+}
+
+function WoikosMapSize()
+{
+	return Engine.QueryInterface(SYSTEM_ENTITY, IID_Terrain).GetMapSize();
+}
+
+function WoikosMapCentre()
+{
+	const size = WoikosMapSize();
+	return new Vector2D(size / 2, size / 2);
+}
+
+function WoikosMapAreaKm2()
+{
+	const size = WoikosMapSize() / 1000;
+	return Engine.QueryInterface(SYSTEM_ENTITY, IID_RangeManager).GetLosCircular() ? Math.PI * size * size / 4 : size * size;
+}
+
+/**
+ * A random dry point near the edge of the map, or undefined.
+ */
+function WoikosRandomEdgePoint(margin)
+{
+	const centre = WoikosMapCentre();
+	for (let attempt = 0; attempt < 10; ++attempt)
+	{
+		const angle = randFloat(0, 2 * Math.PI);
+		const direction = new Vector2D(Math.cos(angle), Math.sin(angle));
+		// Distance to the edge along that direction: the circle, or the square.
+		const reach = Engine.QueryInterface(SYSTEM_ENTITY, IID_RangeManager).GetLosCircular() ?
+			centre.x : centre.x / Math.max(Math.abs(direction.x), Math.abs(direction.y));
+		const point = Vector2D.add(centre, direction.mult(reach - margin));
+		if (WoikosHeightAboveWater(point) >= 0)
+			return point;
+	}
+	return undefined;
 }
 
 /**
@@ -142,5 +188,10 @@ Engine.RegisterGlobal("WoikosPosition", WoikosPosition);
 Engine.RegisterGlobal("WoikosEntitiesAround", WoikosEntitiesAround);
 Engine.RegisterGlobal("WoikosRandomPointAround", WoikosRandomPointAround);
 Engine.RegisterGlobal("WoikosSpawn", WoikosSpawn);
+Engine.RegisterGlobal("WoikosHeightAboveWater", WoikosHeightAboveWater);
+Engine.RegisterGlobal("WoikosMapSize", WoikosMapSize);
+Engine.RegisterGlobal("WoikosMapCentre", WoikosMapCentre);
+Engine.RegisterGlobal("WoikosMapAreaKm2", WoikosMapAreaKm2);
+Engine.RegisterGlobal("WoikosRandomEdgePoint", WoikosRandomEdgePoint);
 Engine.RegisterGlobal("WoikosKeepIfPlaceable", WoikosKeepIfPlaceable);
 Engine.RegisterGlobal("WoikosNotify", WoikosNotify);

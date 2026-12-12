@@ -74,7 +74,7 @@
   </VisualActor>
   <WoikosHouse>
     <Room>10</Room>
-    <WaterRange>180</WaterRange>
+    <WaterRange>250</WaterRange>
     <Lifespan>25</Lifespan>
     <DecayPerYear>0.1</DecayPerYear>
   </WoikosHouse>

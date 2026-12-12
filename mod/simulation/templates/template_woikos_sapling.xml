@@ -10,7 +10,7 @@
     <Tooltip>A young tree. Deer and cattle browse saplings; where they graze, the forest cannot advance.</Tooltip>
   </Identity>
   <Obstruction>
-    <Static width="0.8" depth="0.8"/>
+    <Static width="1.5" depth="1.5"/>
     <BlockMovement>false</BlockMovement>
     <BlockPathfinding>false</BlockPathfinding>
   </Obstruction>

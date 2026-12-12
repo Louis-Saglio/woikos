@@ -56,8 +56,8 @@ WoikosCalendar.prototype.Tick = function()
 	Engine.QueryInterface(SYSTEM_ENTITY, IID_WoikosEcosystem)?.Settle(slice, this.slices);
 
 	const cmpPlayerManager = Engine.QueryInterface(SYSTEM_ENTITY, IID_PlayerManager);
-	for (const playerEnt of cmpPlayerManager.GetAllPlayerEntities())
-		Engine.QueryInterface(playerEnt, IID_WoikosVillage)?.Settle(slice, this.slices, year);
+	for (const player of cmpPlayerManager.GetAllPlayers())
+		QueryPlayerIDInterface(player, IID_WoikosVillage)?.Settle(slice, this.slices, year);
 };
 
 Engine.RegisterSystemComponentType(IID_WoikosCalendar, "WoikosCalendar", WoikosCalendar);

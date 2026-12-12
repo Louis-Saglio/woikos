@@ -1,0 +1,9 @@
+{
+	"name": "woikos-harness",
+	"version": "0.1.0",
+	"label": "Woikos test harness",
+	"description": "Test harness of Woikos (tools/run.py): prints the state of the world as JSON lines and ends the game after a set number of years. Tooling only.",
+	"dependencies": [
+		"0ad=0.28.0"
+	]
+}

@@ -1,5 +1,5 @@
 {
-	"_doc": "Climate phases last several years and change the rates of the living world. Factors multiply: Growth (plants growing and seeding), Breeding (animal births), Harvest (field and wild-fruit yields), Mortality (people's yearly death rates). Springs: whether springs and small streams flow. The first phase is fixed so founders can settle; later ones are drawn by Weight, never the same twice in a row.",
+	"_doc": "Climate phases last several years and change the rates of the living world. Factors multiply: Growth (plants growing and seeding), Breeding (animal births), Harvest (field and wild-fruit yields), Mortality (people's yearly death rates). Floods: height of floods on low ground. Springs: whether springs and small streams flow. The first phase is fixed so founders can settle; later ones are drawn by Weight, never the same twice in a row.",
 	"First": {
 		"Phase": "mild",
 		"Years": [
@@ -20,7 +20,8 @@
 			"Harvest": 1,
 			"Mortality": 1,
 			"Springs": true,
-			"Message": "The climate turns mild."
+			"Message": "The climate turns mild.",
+			"Floods": 1
 		},
 		"wet": {
 			"Name": "Wet",
@@ -34,7 +35,8 @@
 			"Harvest": 0.85,
 			"Mortality": 1.1,
 			"Springs": true,
-			"Message": "A wet phase begins: the forest grows faster, harvests suffer."
+			"Message": "A wet phase begins: the forest grows faster, harvests suffer.",
+			"Floods": 1.6
 		},
 		"dry": {
 			"Name": "Dry",
@@ -48,7 +50,8 @@
 			"Harvest": 0.65,
 			"Mortality": 1.1,
 			"Springs": false,
-			"Message": "A dry phase begins: springs run dry and harvests shrink."
+			"Message": "A dry phase begins: springs run dry and harvests shrink.",
+			"Floods": 0.5
 		},
 		"cold": {
 			"Name": "Cold",
@@ -62,7 +65,8 @@
 			"Harvest": 0.75,
 			"Mortality": 1.3,
 			"Springs": true,
-			"Message": "A cold phase begins: the weak die more easily, and less grows."
+			"Message": "A cold phase begins: the weak die more easily, and less grows.",
+			"Floods": 1
 		}
 	}
 }

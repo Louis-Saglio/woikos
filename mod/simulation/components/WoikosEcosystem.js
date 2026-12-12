@@ -134,6 +134,8 @@ WoikosEcosystem.prototype.Settle = function(slice, slices)
 
 	if (slice == 0)
 		this.NewYear();
+	if (slice == 1)
+		this.Immigrate();
 
 	const interval = WoikosData("ecosystem").HerdCheckInterval;
 	for (const key of Object.keys(this.herds))
@@ -172,7 +174,7 @@ WoikosEcosystem.prototype.SettlePlant = function(entity)
 		return;
 
 	const stage = cmpPlant.GetStageData();
-	if (cmpPlant.GetStage() == "sapling" && this.IsBrowsed(position))
+	if (cmpPlant.GetStage() == "sapling" && (this.IsBrowsed(position) || this.IsFlooded(position)))
 	{
 		Engine.DestroyEntity(entity);
 		return;
@@ -191,12 +193,13 @@ WoikosEcosystem.prototype.SettlePlant = function(entity)
 
 /**
  * Moves a plant to its next stage, or removes it at the end of its life.
- * A plant being cut does not change.
+ * A plant being cut does not change; a partly cut one keeps the cut share
+ * of its wood in its next stage.
  */
 WoikosEcosystem.prototype.AgePlant = function(entity, cmpPlant, stage, growth)
 {
 	const cmpSupply = Engine.QueryInterface(entity, IID_ResourceSupply);
-	if (cmpSupply && (cmpSupply.GetNumGatherers() || cmpSupply.GetCurrentAmount() < cmpSupply.GetMaxAmount()))
+	if (cmpSupply && cmpSupply.GetNumGatherers())
 		return;
 
 	const rate = (stage.Grows ? growth : 1) / stage.MeanYears;
@@ -208,8 +211,14 @@ WoikosEcosystem.prototype.AgePlant = function(entity, cmpPlant, stage, growth)
 		Engine.DestroyEntity(entity);
 		return;
 	}
+	const left = cmpSupply ? cmpSupply.GetCurrentAmount() / cmpSupply.GetMaxAmount() : 1;
 	const species = WoikosData("ecosystem").Plants[cmpPlant.GetSpecies()];
-	ChangeEntityTemplate(entity, species.Stages[stage.Next].Template);
+	const next = ChangeEntityTemplate(entity, species.Stages[stage.Next].Template);
+	// 0 A.D. hands the old amount over as is (ResourceSupply.OnEntityRenamed):
+	// a young tree would become a mature one with a young tree's wood.
+	const cmpNextSupply = Engine.QueryInterface(next, IID_ResourceSupply);
+	if (cmpNextSupply)
+		cmpNextSupply.SetAmount(cmpNextSupply.GetMaxAmount() * left);
 };
 
 /**
@@ -223,6 +232,16 @@ WoikosEcosystem.prototype.IsBrowsed = function(position)
 		if (Engine.QueryInterface(animal, IID_WoikosAnimal).GetSpeciesData().Browser)
 			++browsers;
 	return browsers > 0 && randBool(1 - Math.pow(1 - browsing.Rate, browsers));
+};
+
+/**
+ * Floods kill saplings on low ground, more in wet phases.
+ */
+WoikosEcosystem.prototype.IsFlooded = function(position)
+{
+	const flooding = WoikosData("ecosystem").Flooding;
+	const height = flooding.Height * this.GetClimateFactor("Floods");
+	return WoikosHeightAboveWater(position) < height && randBool(flooding.Rate);
 };
 
 /**
@@ -255,10 +274,20 @@ WoikosEcosystem.prototype.IsFreeForSeed = function(species, point)
 		if (nearest && nearest.distanceTo(point) < seeding.Spacing)
 			return false;
 	}
-	const shadeIntolerant = WoikosData("ecosystem").Plants[species].Stages.mature.ShadeIntolerant;
-	if (neighbours.length * (shadeIntolerant ? 2 : 1) >= seeding.CrowdingMax)
+	if (neighbours.length >= seeding.CrowdingMax)
+		return false;
+	if (WoikosData("ecosystem").Plants[species].Stages.mature.ShadeIntolerant && this.IsShaded(point, seeding.ShadeRadius))
 		return false;
 	return !WoikosEntitiesAround(point, seeding.StructureClearance, this.AllOwners(), IID_BuildRestrictions).length;
+};
+
+/**
+ * Whether a canopy tree stands within a range of a point.
+ */
+WoikosEcosystem.prototype.IsShaded = function(point, range)
+{
+	return WoikosEntitiesAround(point, range, [0], IID_WoikosPlant).some(plant =>
+		Engine.QueryInterface(plant, IID_WoikosPlant).GetStageData().Canopy);
 };
 
 /**
@@ -327,7 +356,7 @@ WoikosEcosystem.prototype.GiveBirth = function(parent, cmpParent, position)
 {
 	const data = cmpParent.GetSpeciesData();
 	const point = WoikosRandomPointAround(position, 2, 6);
-	if (!point)
+	if (!point || WoikosHeightAboveWater(point) < 0)
 		return;
 	const owner = Engine.QueryInterface(parent, IID_Ownership).GetOwner();
 	const young = WoikosSpawn(pickRandom(data.Templates), point, owner);
@@ -361,11 +390,45 @@ WoikosEcosystem.prototype.MoveHerd = function(herdId, from, minDistance, maxDist
 	for (let attempt = 0; attempt < 8 && !target; ++attempt)
 	{
 		const point = WoikosRandomPointAround(from, minDistance, maxDistance, 24);
-		if (point && (!awayFrom || point.distanceTo(awayFrom) > from.distanceTo(awayFrom)))
+		if (point && WoikosHeightAboveWater(point) >= 0 && (!awayFrom || point.distanceTo(awayFrom) > from.distanceTo(awayFrom)))
 			target = point;
 	}
 	if (target)
 		Engine.QueryInterface(herd.members[0], IID_UnitAI)?.Walk(target.x, target.y, false);
+};
+
+/**
+ * Wild species that run low on the map get newcomers from beyond its edges.
+ */
+WoikosEcosystem.prototype.Immigrate = function()
+{
+	const counts = this.CountAnimals();
+	const km2 = WoikosMapAreaKm2();
+	const animals = WoikosData("ecosystem").Animals;
+	for (const species in animals)
+	{
+		const immigration = animals[species].Immigration;
+		if (!immigration || (counts[species] ?? 0) >= immigration.BelowPerKm2 * km2 || !randBool(immigration.Chance))
+			continue;
+		const entry = WoikosRandomEdgePoint(16);
+		if (!entry)
+			continue;
+		const members = [];
+		const size = randIntInclusive(immigration.Herd[0], immigration.Herd[1]);
+		for (let i = 0; i < size; ++i)
+		{
+			const point = WoikosRandomPointAround(entry, 0, 6) ?? entry;
+			const animal = WoikosSpawn(pickRandom(animals[species].Templates), point, 0);
+			if (animal != INVALID_ENTITY)
+				members.push(animal);
+		}
+		if (!members.length)
+			continue;
+		const herdId = this.NewHerd(species, members);
+		const centre = WoikosMapCentre();
+		const inward = Vector2D.add(entry, Vector2D.sub(centre, entry).normalize().mult(200));
+		this.MoveHerd(herdId, inward, 0, 80);
+	}
 };
 
 /**
@@ -509,13 +572,23 @@ WoikosEcosystem.prototype.GetCensus = function()
 			const name = cmpPlant.GetSpecies() + "/" + cmpPlant.GetStage();
 			census.plants[name] = (census.plants[name] || 0) + 1;
 		}
+	census.animals = this.CountAnimals();
+	return census;
+};
+
+/**
+ * @return {Object} - Number of animals by species.
+ */
+WoikosEcosystem.prototype.CountAnimals = function()
+{
+	const counts = {};
 	for (const bucket of this.animals)
 		for (const key in bucket)
 		{
 			const species = Engine.QueryInterface(+key, IID_WoikosAnimal).GetSpecies();
-			census.animals[species] = (census.animals[species] || 0) + 1;
+			counts[species] = (counts[species] || 0) + 1;
 		}
-	return census;
+	return counts;
 };
 
 Engine.RegisterSystemComponentType(IID_WoikosEcosystem, "WoikosEcosystem", WoikosEcosystem);
