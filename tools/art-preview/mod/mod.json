@@ -1,0 +1,9 @@
+{
+	"name": "woikos-art-preview",
+	"version": "0.1.0",
+	"label": "Woikos art preview",
+	"description": "Places the models under review next to vanilla units on a flat map and takes the camera round them (tools/art-preview). Tooling only.",
+	"dependencies": [
+		"0ad=0.28.0"
+	]
+}

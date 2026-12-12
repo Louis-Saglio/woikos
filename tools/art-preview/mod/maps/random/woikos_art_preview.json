@@ -1,0 +1,12 @@
+{
+	"settings": {
+		"Name": "Woikos art preview",
+		"Script": "woikos_art_preview.js",
+		"Description": "Flat grassland with the entities listed in woikos_art_preview.json (tools/art-preview).",
+		"Preview": "mainland.png",
+		"Keywords": [
+			"demo"
+		],
+		"CircularMap": false
+	}
+}

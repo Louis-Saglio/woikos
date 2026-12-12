@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	Camera director of the Woikos art preview (tools/art-preview/preview.py).
+	session.xml includes every XML of gui/session/dialogs/, so no public file
+	is overridden; Tick reaches hidden objects.
+-->
+<object name="woikosArtPreview" hidden="true" ghost="true">
+	<script file="gui/session/woikos_art_preview/director.js"/>
+	<action on="Tick">g_WoikosArtPreview.tick();</action>
+</object>
