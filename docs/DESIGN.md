@@ -34,14 +34,17 @@ Woikos keeps the RTS form and changes the period so that the form fits.
 
 ## Pillars
 
+These are the general directions of the game, not strict rules: exceptions
+are welcome where they make the game better.
+
 1. **The scale is real.** Population, buildings, distances and fights stay
    within what a Neolithic community could be.
-2. **The player manages people; everything else runs by itself.** The player
-   assigns units to resources, builds, trades and raids. The complexity comes
-   from *who* the units are — experience, age, sex — and from feeding them.
-   Any other system (tool wear, ecosystem, water, building decay, food
-   distribution) is automatic or absent. Every new idea is checked against
-   this rule.
+2. **The game is about managing people.** The player's attention goes mostly
+   to units, and the depth of the game comes from them: who they are
+   (experience, age, sex), what they can do and how the player uses them.
+   Units should be rich. Supporting systems (tool wear, ecosystem, water,
+   building decay, food distribution) tend to run by themselves so that they
+   do not compete with the units for the player's attention.
 3. **A living, slow game about resources.** The game is closer to a simulation
    of villages competing for one territory than to a fast competitive RTS.
    The best long-term management of resources wins, not eradication of the
@@ -50,8 +53,8 @@ Woikos keeps the RTS form and changes the period so that the form fits.
    a fair idea of how these cultures lived: what they looked like, what they
    did all day, what they needed and what they feared. This comes from the
    look of units and buildings (as faithful as 0 A.D.'s), from the activities
-   units perform and from the way the game plays. There is no encyclopedia
-   and no wall of text.
+   units perform and from the way the game plays, rather than from an
+   encyclopedia or walls of text.
 5. **Broadly correct, not pedantic.** Gameplay comes before detailed accuracy.
    Where the evidence is thin, a reasonable hypothesis is acceptable; the game
    does not restrict itself to what is known for certain.
@@ -268,8 +271,8 @@ shows the player's choices.
 
 ## Buildings
 
-Each building answers a constraint of the economy; none exists only because a
-technology tree requires it.
+Buildings generally answer a constraint of the economy rather than a step in
+a technology tree.
 
 | Building | Constraint it answers |
 |---|---|
