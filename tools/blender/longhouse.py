@@ -30,7 +30,7 @@ import numpy as np  # noqa: E402
 
 from woikos_art import materials  # noqa: E402
 from woikos_art.geometry import MeshBuilder, smooth_noise  # noqa: E402
-from woikos_art.parts import GabledRoof, crossed_ridge_poles, daub_wall, gabled_roof, posts_along  # noqa: E402
+from woikos_art.parts import GabledRoof, crossed_ridge_poles, daub_wall, gable_end, gabled_roof, plank_gable_end, posts_along  # noqa: E402
 from woikos_art.model import Decal, Model, main  # noqa: E402
 from woikos_art.texture import Atlas, Painted, fbm, hex_rgb, mix, smoothstep  # noqa: E402
 
@@ -141,62 +141,30 @@ def build_walls(b: MeshBuilder, atlas: Atlas) -> None:
 
 
 def build_ends(b: MeshBuilder, atlas: Atlas) -> None:
-    half = WALL_X
     y_in, y_out = HALF_LENGTH - WALL_THICKNESS, HALF_LENGTH
-
-    def gable_outline(x_lo: float, x_hi: float, z_lo: float) -> list[tuple[float, float]]:
-        """Polygon between x_lo and x_hi, from z_lo up to the thatch underside."""
-        pts = [(x_lo, z_lo), (x_hi, z_lo), (x_hi, ROOF.under_z(x_hi))]
-        if x_lo < 0 < x_hi:
-            pts.append((0.0, ROOF.under_z(0.0)))
-        pts.append((x_lo, ROOF.under_z(x_lo)))
-        return pts
+    d = DOOR_HALF_WIDTH
+    post_uv = atlas.uv("post", 0, 0, 1, 1)
 
     # ---- front (+Y): wattle and daub with a doorway
-    daub_low = atlas.uv("daub", 0.0, 0.0, 0.88, 1.0)
-    daub_up = atlas.uv("daub", 0.0, 0.2, 0.9, 0.62)  # the part of the tile without the painted band
-    edge_uv = atlas.uv("dark", 0.1, 0.1, 0.9, 0.9)
-    d = DOOR_HALF_WIDTH
-    # Lower parts either side of the door, up to the wall height.
-    for x_lo, x_hi in ((-half, -d), (d, half)):
-        b.prism_xz([(x_lo, 0.0), (x_hi, 0.0), (x_hi, WALL_HEIGHT), (x_lo, WALL_HEIGHT)], y_in, y_out, daub_low, edge_uv)
-    # Above the door and the whole gable above the wall height.
-    b.prism_xz([(-d, DOOR_HEIGHT), (d, DOOR_HEIGHT), (d, WALL_HEIGHT), (-d, WALL_HEIGHT)], y_in, y_out, daub_low, edge_uv)
-    b.prism_xz(gable_outline(-half, half, WALL_HEIGHT), y_in, y_out, daub_up, edge_uv)
-    # Door: dark recess, jambs, frame posts, lintel and a hide curtain.
-    dark = atlas.uv("dark", 0.1, 0.1, 0.9, 0.9)
-    b.quad((-d, y_in, 0), (d, y_in, 0), (d, y_in, DOOR_HEIGHT), (-d, y_in, DOOR_HEIGHT), uv=dark)
-    post_uv = atlas.uv("post", 0, 0, 1, 1)
+    gable_end(b, atlas, ROOF, y_in, y_out, 0.0, WALL_HEIGHT, WALL_X, region="daub", door=(d, DOOR_HEIGHT))
+    # Door: dark recess, frame posts, lintel and a hide curtain (tinted by the owner's colour).
+    b.quad((-d, y_in, 0), (d, y_in, 0), (d, y_in, DOOR_HEIGHT), (-d, y_in, DOOR_HEIGHT), uv=atlas.uv("dark", 0.1, 0.1, 0.9, 0.9))
     for sx in (-1, 1):
         b.post((sx * (d + 0.14), y_out + 0.06, 0.0), 2.28, 0.15, 8, post_uv, top_radius=0.13, cap=atlas.uv("dark", 0.2, 0.2, 0.8, 0.8), wobble=0.1, seed=900 + sx)
     b.box((-d - 0.32, y_in - 0.06, DOOR_HEIGHT), (d + 0.32, y_out + 0.14, DOOR_HEIGHT + 0.3), post_uv)
 
     def curtain(s: float, t: float) -> tuple[float, float, float]:
-        # A hide hanging inside the doorway, bunched up at one side and ragged at the foot.
+        # A hide hanging inside the doorway, ragged at the foot.
         x = -d + 0.04 + s * (2 * d - 0.08)
         z = DOOR_HEIGHT - 0.03 - t * (DOOR_HEIGHT - 0.12 + 0.12 * math.sin(s * 9))
-        y = y_out - 0.12 + 0.06 * math.sin(s * math.pi * 3) * (0.3 + t) + 0.12 * s * (1 - t) * 0
-        return x, y, z
+        return x, y_out - 0.12 + 0.06 * math.sin(s * math.pi * 3) * (0.3 + t), z
 
-    b.grid(curtain, 6, 6, atlas.uv("hide", 0.03, 0.97, 0.97, 0.03), flip=True)
-    b.grid(curtain, 6, 6, atlas.uv("hide", 0.03, 0.97, 0.97, 0.03))
+    hide_uv = atlas.uv("hide", 0.03, 0.97, 0.97, 0.03)
+    b.grid(curtain, 6, 6, hide_uv, flip=True)
+    b.grid(curtain, 6, 6, hide_uv)
 
-    # ---- back (-Y): thick wall of vertical split-oak planks
-    plank_y0, plank_y1 = -HALF_LENGTH, -HALF_LENGTH + 0.5
-    width = 2 * half / PLANKS
-    for k in range(PLANKS):
-        x_lo, x_hi = -half + k * width, -half + (k + 1) * width
-        gap = 0.012
-        x_lo, x_hi = x_lo + gap, x_hi - gap
-        outline = [(x_lo, 0.0), (x_hi, 0.0), (x_hi, ROOF.under_z(x_hi) - 0.01)]
-        if x_lo < 0 < x_hi:
-            outline.append((0.0, ROOF.under_z(0.0) - 0.01))
-        outline.append((x_lo, ROOF.under_z(x_lo) - 0.01))
-        shift = 0.05 * smooth_noise(np.array(float(k)), np.array(0.0), seed=77)[()]
-        b.prism_xz(
-            outline, plank_y0 + shift, plank_y1 + shift,
-            atlas.uv("planks", k / PLANKS, 0.02, (k + 1) / PLANKS, 0.98), atlas.uv("planks", 0.0, 0.3, 0.05, 0.9),
-        )
+    # ---- back (-Y): the thick plank wall
+    plank_gable_end(b, atlas, ROOF, -HALF_LENGTH, -HALF_LENGTH + 0.5, 0.0, WALL_X, PLANKS)
 
 
 def build_mesh(atlas: Atlas) -> MeshBuilder:

@@ -55,6 +55,18 @@ SHOTS = {
 
 # Per-model presets: actor, where the scale units stand (x, z relative to the model) and default shots.
 PRESETS = {
+    "pen": {
+        "actor": "structures/woikos/pen.xml",
+        "units": [(0.5, -7.0), (-1.0, 1.0)],  # one outside the gate, one inside
+        "shots": ["overview", "front", "corner", "top"],
+        "scale": 0.45,
+    },
+    "granary": {
+        "actor": "structures/woikos/granary.xml",
+        "units": [(0.0, -4.5), (-3.2, -1.0)],
+        "shots": ["overview", "front", "corner", "back"],
+        "scale": 0.3,  # camera distances relative to the longhouse's
+    },
     "longhouse_frame": {
         "actor": "structures/woikos/fndn_longhouse.xml",
         "units": [(1.0, -15.5), (-6.5, -6.0)],
@@ -171,7 +183,9 @@ def main() -> int:
         lx, lz, ly = s.get("look_at", (0, 0, 0))
         wx, wz = world(lx, lz)
         yaw = s["yaw"] + (math.degrees(args.angle) + 180 if s.get("relative") else 0)
-        shots.append({"name": shot, "x": c + wx, "z": c + wz, "height": ly, "yaw": yaw, "pitch": s["pitch"], "zoom": s["zoom"]})
+        k = preset.get("scale", 1.0)  # small models: closer camera, look-at points scaled alike
+        wx, wz = wx * k, wz * k
+        shots.append({"name": shot, "x": c + wx, "z": c + wz, "height": ly * k, "yaw": yaw, "pitch": s["pitch"], "zoom": s["zoom"] * k})
 
     home = SCRATCH / "home"
     install_mods(home, items, shots, args.art, args.hold_ms, args.show_gui)
@@ -184,7 +198,7 @@ def main() -> int:
         "stdbuf", "-oL", "pyrogenesis", "-autostart=random/woikos_art_preview", "-autostart-seed=1", "-autostart-size=128",
         "-autostart-players=1", "-autostart-player=1", "-autostart-victory=endless", "-autostart-disable-replay", "-autostart-visibility=revealed",
         "-mod=public", "-mod=woikos-art", "-mod=woikos-art-preview", "-nosound", "-conf=windowed:true",
-        f"-xres={xres}", f"-yres={yres}", "-conf=view.zoom.min:10", "-conf=view.rotate.x.min:5", "-conf=view.rotate.x.max:89",
+        f"-xres={xres}", f"-yres={yres}", "-conf=view.zoom.min:5", "-conf=view.height.min:1", "-conf=view.rotate.x.min:5", "-conf=view.rotate.x.max:89",
         "-conf=hidpi:false",
     ]
     print("[preview]", " ".join(cmd))

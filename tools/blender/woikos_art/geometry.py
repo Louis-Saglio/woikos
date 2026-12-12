@@ -95,6 +95,12 @@ class MeshBuilder:
         """
         pts = [np.asarray(p, dtype=np.float64) for p in points]
         uv = list(uvs)
+        # Collapsed edges (the pole of a dome, say) would give Blender polygons that
+        # repeat a vertex: drop repeated corners.
+        keep = [k for k in range(len(pts)) if np.linalg.norm(pts[k] - pts[k - 1]) > 1e-7]
+        pts, uv = [pts[k] for k in keep], [uv[k] for k in keep]
+        if len(pts) < 3:
+            return
         normal = np.zeros(3)
         for i, a in enumerate(pts):  # Newell's method
             b = pts[(i + 1) % len(pts)]

@@ -195,3 +195,59 @@ def packed_earth(h: int, w: int, seed: int = 91) -> Painted:
     pebbles = smoothstep(0.93, 0.97, fbm((h, w), beta=0.4, seed=seed + 2))
     rgb = mix(rgb, hex_rgb("#CFC3A8"), pebbles * 0.8)
     return Painted(np.clip(rgb, 0, 1), big * 3 + grain * 1.5 + pebbles * 2)
+
+
+HAZEL_LIGHT = hex_rgb("#A98458")
+HAZEL_MID = hex_rgb("#7E5F3C")
+HAZEL_DARK = hex_rgb("#4A3724")
+
+
+def wattle(h: int, w: int, seed: int = 101, stakes: int = 4, rods: int = 7) -> Painted:
+    """Woven hazel or willow withies between upright stakes (a wattle fence panel).
+
+    The region is one panel `stakes` stake-spacings wide, repeatable along x;
+    `rods` horizontal withies are woven over and under the stakes, alternating
+    row by row. v = 0 at the foot, v = 1 at the top, which is darker."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    spacing = w / stakes
+    row = yy / h * rods
+    row_id = np.floor(row)
+    frac = row - row_id  # 0..1 across the rod
+    # A rod is a rounded ridge: brightest in its middle, dark at the joint with the next rod.
+    rod_profile = np.sin(np.pi * np.clip(frac, 0, 1)) ** 0.6
+    grain = fbm((h, w), beta=1.4, seed=seed, stretch=(1.0, 6.0))  # fibres running along the rods
+    tone = fbm((h, w), beta=2.5, seed=seed + 1)
+    phase = (xx / spacing + 0.5 * (row_id % 2)) % 1.0  # position relative to the nearest stake, offset every other row
+    over = smoothstep(0.35, 0.5, phase) * smoothstep(0.95, 0.8, phase)  # 1 where the rod passes over a stake (in front)
+    rgb = mix(HAZEL_MID, HAZEL_LIGHT, np.clip(0.3 + 0.5 * grain + 0.25 * tone, 0, 1))
+    rgb = rgb * (0.55 + 0.6 * rod_profile)[..., None] * (0.85 + 0.2 * over)[..., None]
+    # The stakes: darker uprights, visible where rods pass behind them.
+    stake_x = np.abs(((xx / spacing) % 1.0) - 0.0)
+    stake = smoothstep(0.09, 0.05, np.minimum(stake_x, 1 - stake_x)) * (1 - over)
+    rgb = mix(rgb, HAZEL_DARK * 1.2, stake * 0.8)
+    top = _vertical_gradient(h)
+    rgb *= (1 - 0.3 * smoothstep(0.85, 1.0, top))[..., None]
+    rgb *= (1 - 0.35 * smoothstep(0.15, 0.0, top))[..., None]
+    height = rod_profile * 3.0 + over * 1.0 - stake * 1.5 + grain * 0.5
+    return Painted(np.clip(rgb, 0, 1), height)
+
+
+def split_oak(h: int, w: int, seed: int = 111, stakes: int = 4) -> Painted:
+    """Split oak stakes side by side: pale heartwood faces, dark weathered edges and deep cracks.
+
+    One tile shows `stakes` stakes across; v = 0 at the foot (damp, dark), 1 at the tip (bleached)."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    width = w / stakes
+    local = (xx % width) / width
+    sid = (xx // width).astype(int)
+    rng = np.random.RandomState(seed)
+    tone = rng.uniform(-0.12, 0.12, stakes + 1)[sid]
+    grain = fbm((h, w), beta=1.4, seed=seed + 1, stretch=(12.0, 1.0))
+    cracks = smoothstep(0.03, 0.0, np.abs(fbm((h, w), beta=2.2, seed=seed + 2, stretch=(10.0, 1.0)) - 0.5))
+    top = _vertical_gradient(h)
+    rgb = mix(OAK_MID, OAK_LIGHT, np.clip(0.45 + tone + grain * 0.5, 0, 1))
+    rgb = mix(rgb, hex_rgb("#B49D78"), smoothstep(0.7, 1.0, top) * 0.5)  # bleached tips
+    rgb *= (1 - 0.55 * np.clip(smoothstep(0.1, 0.0, local) + smoothstep(0.9, 1.0, local), 0, 1))[..., None]  # joints between stakes
+    rgb *= (1 - 0.6 * cracks)[..., None]
+    rgb *= (1 - 0.4 * smoothstep(0.2, 0.0, top))[..., None]
+    return Painted(np.clip(rgb, 0, 1), grain * 1.5 - cracks * 3 - (smoothstep(0.1, 0.0, local) + smoothstep(0.9, 1.0, local)) * 4)

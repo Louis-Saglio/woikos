@@ -198,3 +198,53 @@ def posts_along(
     for k in range(count):
         y = y_lo + (y_hi - y_lo) * k / max(count - 1, 1)
         b.post((x, y, 0.0), height, radius, 8, uv, top_radius=radius * top_scale, cap=cap, wobble=0.12, seed=seed + k)
+
+
+def gable_end(
+    b: MeshBuilder, atlas: Atlas, roof: GabledRoof, y_in: float, y_out: float, z_floor: float, wall_top: float,
+    half_width: float, region: str = "daub", door: tuple[float, float] | None = None,
+) -> None:
+    """A solid gable wall between y_in and y_out, from z_floor up to the thatch underside.
+
+    `door` = (half width, height above z_floor) cuts a doorway through it (the
+    caller adds the frame and whatever hangs in it). The lower part uses the
+    region's full height; the triangle above it a calm band of the same region
+    (`daub`'s painted frieze would not fit there)."""
+    uv_low = atlas.uv(region, 0.0, 0.0, 0.88, 1.0)
+    uv_up = atlas.uv(region, 0.0, 0.2, 0.9, 0.62)
+    edge = atlas.uv("dark", 0.1, 0.1, 0.9, 0.9)
+    hw = half_width
+
+    def rect(x_lo: float, x_hi: float, z_lo: float, z_hi: float) -> None:
+        b.prism_xz([(x_lo, z_lo), (x_hi, z_lo), (x_hi, z_hi), (x_lo, z_hi)], y_in, y_out, uv_low, edge)
+
+    if door:
+        dw, dh = door
+        rect(-hw, -dw, z_floor, wall_top)
+        rect(dw, hw, z_floor, wall_top)
+        rect(-dw, dw, z_floor + dh, wall_top)
+    else:
+        rect(-hw, hw, z_floor, wall_top)
+    outline = [(-hw, wall_top), (hw, wall_top), (hw, roof.under_z(hw)), (0.0, roof.under_z(0.0)), (-hw, roof.under_z(hw))]
+    b.prism_xz(outline, y_in, y_out, uv_up, edge)
+
+
+def plank_gable_end(
+    b: MeshBuilder, atlas: Atlas, roof: GabledRoof, y0: float, y1: float, z_floor: float, half_width: float,
+    boards: int, seed: int = 77,
+) -> None:
+    """A thick wall of vertical split-oak planks filling a gable, each plank set a little
+    out of line. `boards` must match the painter of the `planks` region."""
+    width = 2 * half_width / boards
+    for k in range(boards):
+        x_lo, x_hi = -half_width + k * width + 0.012, -half_width + (k + 1) * width - 0.012
+        top = lambda x: roof.under_z(x) - 0.01  # noqa: E731
+        outline = [(x_lo, z_floor), (x_hi, z_floor), (x_hi, top(x_hi))]
+        if x_lo < 0 < x_hi:
+            outline.append((0.0, top(0.0)))
+        outline.append((x_lo, top(x_lo)))
+        shift = 0.05 * smooth_noise(float(k), 0.0, seed=seed)[()]
+        b.prism_xz(
+            outline, y0 + shift, y1 + shift,
+            atlas.uv("planks", k / boards, 0.02, (k + 1) / boards, 0.98), atlas.uv("planks", 0.0, 0.3, 0.05, 0.9),
+        )
