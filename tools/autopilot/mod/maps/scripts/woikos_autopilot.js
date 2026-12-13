@@ -216,7 +216,12 @@ Trigger.prototype.WoikosAutopilotConstruct = function(player, village, template,
 	});
 };
 
-Trigger.prototype.WoikosAutopilotFindSpot = function(player, template, centre, minRange, maxRange, angles)
+/**
+ * @param {boolean} required - Whether failing to find a spot is worth a
+ *   warning (a work camp near a resource in unexplored land is not: the
+ *   gatherer explores it on the way and the next order places the camp).
+ */
+Trigger.prototype.WoikosAutopilotFindSpot = function(player, template, centre, minRange, maxRange, angles, required = true)
 {
 	const preview = Engine.AddLocalEntity("preview|" + template);
 	const cmpPosition = Engine.QueryInterface(preview, IID_Position);
@@ -248,7 +253,7 @@ Trigger.prototype.WoikosAutopilotFindSpot = function(player, template, centre, m
 		}
 	}
 	Engine.DestroyEntity(preview);
-	if (!spot)
+	if (!spot && required)
 		warn("Autopilot: no room for " + template + " (" + uneval(failures) + ")");
 	return spot;
 };
@@ -436,7 +441,7 @@ Trigger.prototype.WoikosAutopilotCampNear = function(player, village, target)
 		!this.WoikosAutopilotCanAfford(village, WOIKOS_AUTOPILOT.camp) ||
 		village.dropsites.some(dropsite => WoikosPosition(dropsite)?.distanceTo(position) < WOIKOS_AUTOPILOT.campDistance))
 		return;
-	const spot = this.WoikosAutopilotFindSpot(player, WOIKOS_AUTOPILOT.camp, position, 8, 40, [0]);
+	const spot = this.WoikosAutopilotFindSpot(player, WOIKOS_AUTOPILOT.camp, position, 8, 40, [0], false);
 	if (!spot)
 		return;
 	ProcessCommand(player, {
