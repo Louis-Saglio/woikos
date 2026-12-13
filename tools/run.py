@@ -105,7 +105,7 @@ def main():
     prepare_home(home, args)
     out.mkdir(parents=True, exist_ok=True)
     report = (out / "report.jsonl").open("w")
-    log = (out / "stdout.log").open("w")
+    log = (out / "stdout.log").open("w", buffering=1)
 
     started = time.monotonic()
     turns = 0

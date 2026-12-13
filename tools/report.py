@@ -16,7 +16,8 @@ from pathlib import Path
 def village_line(village):
     stages = village["stages"]
     resources = " ".join(f"{k}={int(v)}" for k, v in village.get("resources", {}).items())
-    line = (f"P{village['player']} pop {village['population']:3d} "
+    outcome = village.get("outcome", "active")
+    line = (f"P{village['player']}{'' if outcome == 'active' else ' ' + outcome.upper()} pop {village['population']:3d} "
             f"({stages['child']}c {stages['adolescent']}y {stages['adult']}a {stages['elder']}e) "
             f"room {village['room']:3d} fed {village['foodRatio']:.2f} | {resources}")
     last = village.get("lastYear")

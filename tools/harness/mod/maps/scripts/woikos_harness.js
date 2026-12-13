@@ -16,6 +16,7 @@ Trigger.prototype.WoikosHarnessReport = function()
 		const state = cmpVillage.GetState();
 		state.player = player;
 		state.resources = QueryPlayerIDInterface(player).GetResourceCounts();
+		state.outcome = QueryPlayerIDInterface(player).GetState();
 		villages.push(state);
 	}
 	const climate = Engine.QueryInterface(SYSTEM_ENTITY, IID_WoikosClimate).GetState();
