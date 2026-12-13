@@ -77,3 +77,24 @@ The kept setting fills the gaps the map generator leaves during the first
 decades (hundreds of saplings a year), then settles to a few dozen a year.
 Generating the map at the forest's equilibrium density would remove the
 start-up cost.
+
+## Memory: 0 A.D.'s modifier cache (prototype, December 2026)
+
+A two-village game on a large map (512) ran out of script memory around its
+85th year (`JavaScript error: out of memory`, 3 turns/s before the end; the
+simulation's script heap is capped at 384 MB). With the number of entities
+steady, the process kept growing by about 6 MB a game year.
+
+Cause: 0 A.D.'s `ModifiersManager` caches every modified value per property
+and per entity and never drops the entries of destroyed entities. Vanilla
+games destroy few entities; Woikos destroys thousands a year (saplings, trees
+changing stage, seeds that do not take). `WoikosPatchModifiersManager.js`
+drops a destroyed entity's entries. Measured on a normal map (320), no
+villages, 30 years: cache entries 310k -> 642k without the fix (growing with
+every entity ever created), 227k -> 314k with it (about 20 per live entity,
+following the entity count). The harness reports these numbers each year
+(`engine` in report.jsonl). The same bug is worth reporting to 0 A.D.
+
+What remains is proportional to the live entities: a large map with 40,000
+trees carries about 800,000 cached values. Generating fewer, larger tree
+entities is the lever if large maps need more headroom.

@@ -24,7 +24,16 @@ Trigger.prototype.WoikosHarnessReport = function()
 		"year": cmpCalendar.GetYear(),
 		"climate": climate ? climate.name : undefined,
 		"census": Engine.QueryInterface(SYSTEM_ENTITY, IID_WoikosEcosystem).GetCensus(),
-		"villages": villages
+		"villages": villages,
+		// Engine load: entities with a position (map entities, mirages
+		// included) and fog-of-war mirages alone.
+		"engine": {
+			"entities": Engine.GetEntitiesWithInterface(IID_Position).length,
+			"mirages": Engine.GetEntitiesWithInterface(IID_Mirage).length,
+			// Entries of 0 A.D.'s modified-value cache (see WoikosPatchModifiersManager).
+			"modifierCache": Array.from(Engine.QueryInterface(SYSTEM_ENTITY, IID_ModifiersManager).cachedValues.values())
+				.reduce((sum, cache) => sum + cache.size, 0)
+		}
 	};
 	print("[WOIKOS] " + JSON.stringify(report) + "\n");
 };
