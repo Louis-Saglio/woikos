@@ -37,7 +37,11 @@ OUT = REPO / "mod/art/textures/skins/skeletal/woikos"
 GAME_ZIP = Path("/usr/share/0ad/data/mods/public/public.zip")
 SKIN_DIR = "art/textures/skins/skeletal/"
 
-HEM_ROWS = 14  # pixels, at the foot of the clothing block: the player-coloured band
+# Where the player-coloured hem bands go, found from the vanilla meshes' UV maps (the V axis runs
+# up the image's rows): the short tunic's skirt ends at row 224 of the body block; the dress's lower
+# skirt lives in the top-left block (rows 0-63, left half), where vanilla itself paints a trim.
+TUNIC_HEM = (slice(210, 224), slice(0, 256))
+DRESS_HEM = (slice(36, 50), slice(0, 124))
 
 
 def load_vanilla(name: str) -> np.ndarray:
@@ -65,21 +69,24 @@ def luminance(rgb: np.ndarray) -> np.ndarray:
 
 
 def tinted(rgb: np.ndarray, mask: np.ndarray, base: tuple[float, float, float], contrast: float = 1.0) -> np.ndarray:
-    """Replace the colour of the masked texels by `base`, keeping their light and dark (the weave)."""
+    """Replace the colour of the masked texels by `base`, keeping their light and dark (the weave).
+
+    The masked texels are normalised by their own median, so a region painted brighter than another
+    ends up at the same average colour: call it once per region (blocks of the atlas painted at
+    different brightnesses would otherwise come out too bright or too dark)."""
     lum = luminance(rgb)
     ref = np.median(lum[mask]) if mask.any() else 0.5
-    shade = np.clip(1.0 + (lum / max(ref, 1e-3) - 1.0) * contrast, 0.0, 1.6)
+    shade = np.clip(1.0 + (lum / max(ref, 1e-3) - 1.0) * contrast, 0.0, 1.4)
     out = rgb.copy()
     out[mask] = np.clip(np.array(base)[None, :] * shade[mask][:, None], 0, 1)
     return out
 
 
-def hem_band(rgba: np.ndarray, rows: int = HEM_ROWS) -> None:
-    """Make the last rows of the clothing block player-coloured (alpha 0) and pale so the tint reads."""
-    h = rgba.shape[0]
-    band = slice(h - rows, h)
-    rgba[band, :, :3] = np.clip(luminance(rgba[band, :, :3])[..., None] * 0.35 + 0.65, 0, 1)
-    rgba[band, :, 3] = 0.0
+def hem_band(rgba: np.ndarray, band: tuple[slice, slice]) -> None:
+    """Make a band player-coloured (alpha 0) and pale so that the owner's colour reads."""
+    rows, cols = band
+    rgba[rows, cols, :3] = np.clip(luminance(rgba[rows, cols, :3])[..., None] * 0.35 + 0.65, 0, 1)
+    rgba[rows, cols, 3] = 0.0
 
 
 def save(rgba: np.ndarray, name: str) -> None:
@@ -100,7 +107,11 @@ def tunic(n: int) -> None:
     """Man's tunic: the vanilla cloth is a grey, player-coloured area; it becomes linen."""
     img = load_vanilla(f"germ/tunic_legwraps_01_0{n}")
     cloth = img[..., 3] < 0.5
-    rgb = tinted(img[..., :3], cloth, LINEN[n - 1], contrast=0.9)
+    body, sleeves = cloth.copy(), cloth.copy()
+    body[:64] = False
+    sleeves[64:] = False
+    rgb = tinted(img[..., :3], body, LINEN[n - 1], contrast=0.9)
+    rgb = tinted(rgb, sleeves, LINEN[n - 1], contrast=0.6)
     # The leg wraps in the top strip are pale, striped: bast-fibre bindings.
     _, sat, val = hsv(img[..., :3])
     wraps = (~cloth) & (img[..., 3] > 0.5) & (sat < 0.25) & (val > 0.55)
@@ -113,7 +124,7 @@ def tunic(n: int) -> None:
     shoes[:64, 82:128] = True
     rgb = tinted(rgb, shoes, tuple(np.array(LEATHER[n - 1]) * 0.7), contrast=0.9)
     rgba = np.concatenate([rgb, np.ones_like(img[..., :1])], axis=-1)
-    hem_band(rgba)
+    hem_band(rgba, TUNIC_HEM)
     save(rgba, f"lbk_tunic_0{n}")
 
 
@@ -123,10 +134,14 @@ def dress(n: int) -> None:
     hue, sat, val = hsv(img[..., :3])
     # The belt and pouch are dark and brown, the neckline skin is pale pink.
     cloth = ((img[..., 3] > 0.5) & (sat > 0.3) & (val > 0.3) & ~((hue > 8) & (hue < 35) & (val < 0.45))) | (img[..., 3] < 0.5)
-    rgb = tinted(img[..., :3], cloth, LINEN[n - 1], contrast=1.0)
+    body, strip = cloth.copy(), cloth.copy()
+    body[:64] = False
+    strip[64:] = False
+    rgb = tinted(img[..., :3], body, LINEN[n - 1], contrast=1.0)
+    rgb = tinted(rgb, strip, LINEN[n - 1], contrast=0.6)  # the top strip holds sleeves and the lower skirt
     rgba = np.concatenate([rgb, img[..., 3:]], axis=-1)
     rgba[..., 3] = 1.0
-    hem_band(rgba)
+    hem_band(rgba, DRESS_HEM)
     save(rgba, f"lbk_dress_0{n}")
 
 

@@ -32,6 +32,9 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import scenes  # noqa: E402  (people at work: scenes.py)
+
 REPO = HERE.parent.parent
 SCRATCH = Path(os.environ.get("TMPDIR", Path.home() / ".hermes/cache/scratch")) / "woikos-art-preview"
 MAP_CENTRE = 256.0  # metres; the map is 128 tiles of 4 m
@@ -97,7 +100,7 @@ def isolated_env(home: Path) -> dict:
     return env
 
 
-def install_mods(home: Path, items: list, shots: list, art_dir: Path, hold_ms: int, show_gui: bool) -> None:
+def install_mods(home: Path, items: list, shots: list, art_dir: Path, hold_ms: int, show_gui: bool, templates: dict[str, str] | None = None) -> None:
     """Fresh mods folder: copy of the Woikos art + the preview mod with this run's scene."""
     mods = home / ".local/share/0ad/mods"
     shutil.rmtree(mods, ignore_errors=True)
@@ -109,6 +112,10 @@ def install_mods(home: Path, items: list, shots: list, art_dir: Path, hold_ms: i
     )
     preview_mod = mods / "woikos-art-preview"
     shutil.copytree(HERE / "mod", preview_mod)
+    for name, xml in (templates or {}).items():  # templates of a scene (scenes.py)
+        path = preview_mod / "simulation/templates" / f"{name}.xml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(xml)
     (preview_mod / "simulation/data/woikos_art_preview.json").write_text(json.dumps({"items": items, "shots": shots, "holdMs": hold_ms, "showGui": show_gui}, indent=1))
 
 
@@ -120,9 +127,23 @@ def compress(path: Path) -> None:
     image.quantize(colors=160, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(path, optimize=True)
 
 
+def process_tree(pid: int) -> set[int]:
+    """The process and its descendants: the engine re-launches itself when it restarts into the
+    selected mods, so the window may belong to a child of the process we started."""
+    found, todo = {pid}, [pid]
+    while todo:
+        children = subprocess.run(["pgrep", "-P", str(todo.pop())], capture_output=True, text=True).stdout.split()
+        for child in map(int, children):
+            if child not in found:
+                found.add(child)
+                todo.append(child)
+    return found
+
+
 def find_client(pid: int) -> dict | None:
     out = subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True, check=True).stdout
-    return next((c for c in json.loads(out) if c["pid"] == pid), None)
+    tree = process_tree(pid)
+    return next((c for c in json.loads(out) if c["pid"] in tree), None)
 
 
 def place_window(pid: int, width: int, height: int) -> tuple[int, int, int, int] | None:
@@ -134,6 +155,8 @@ def place_window(pid: int, width: int, height: int) -> tuple[int, int, int, int]
     """
     client = find_client(pid)
     if client is None:
+        known = subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True).stdout
+        print(f"[preview] no window for pid tree {sorted(process_tree(pid))}; clients: {[(c['pid'], c['class']) for c in json.loads(known)]}", file=sys.stderr)
         return None
     win = f'window = "address:{client["address"]}"'
     for call in (
@@ -144,15 +167,17 @@ def place_window(pid: int, width: int, height: int) -> tuple[int, int, int, int]
         result = subprocess.run(["hyprctl", "dispatch", call], capture_output=True, text=True)
         if "ok" not in result.stdout:
             print(f"[preview] hyprctl dispatch {call}: {result.stdout.strip()} {result.stderr.strip()}", file=sys.stderr)
-    previous = None
-    for _ in range(20):  # wait until the game has re-created its viewport at the new size
+    previous = last_seen = None
+    for _ in range(30):  # wait until the game has re-created its viewport at the new size
         time.sleep(0.4)
         client = find_client(pid)
         geometry = (*client["at"], *client["size"]) if client else None
         if geometry == previous and client and client["floating"]:
             return geometry
         previous = geometry
-    return previous
+        last_seen = geometry or last_seen
+    print(f"[preview] window did not settle (last seen {last_seen})", file=sys.stderr)
+    return last_seen
 
 
 def main() -> int:
@@ -160,6 +185,8 @@ def main() -> int:
     ap.add_argument("model", nargs="?", help=f"preset name: {', '.join(PRESETS)}")
     ap.add_argument("--actor", help="actor path relative to art/actors (overrides the preset)")
     ap.add_argument("--shots", help=f"comma-separated shots among {', '.join(SHOTS)}")
+    ap.add_argument("--scene", choices=sorted(scenes.SCENES), help="real units at work, in a fight or walking (scenes.py), instead of a static model")
+    ap.add_argument("--stations", type=int, help="only the first N stations of a --scene")
     ap.add_argument("--row", nargs="+", metavar="ACTOR", help="line up these actors (paths under art/actors, or templates with a '|') facing the camera, instead of the preset's model")
     ap.add_argument("--spacing", type=float, default=2.2, help="metres between the actors of a --row")
     ap.add_argument("--scale", type=float, help="camera distance factor relative to a longhouse shot (small subjects: 0.05-0.3; default: the preset's)")
@@ -180,11 +207,11 @@ def main() -> int:
         preset = {"actor": args.row[0], "units": [], "shots": ["row", "row_close"], "scale": 1.0}
         args.angle = math.pi  # facing the camera, which looks along +Z
     actor = args.actor or preset["actor"]
-    if not actor:
-        ap.error("give a preset name or --actor")
-    name = args.model or Path(actor).stem
-    shot_names = args.shots.split(",") if args.shots else preset["shots"]
-    unit_spots = preset["units"][: args.units] if args.units is not None else preset["units"]
+    if not actor and not args.scene:
+        ap.error("give a preset name, --actor, --row or --scene")
+    name = args.model or (Path(actor).stem if actor else "scene")
+    shot_names = args.shots.split(",") if args.shots else preset.get("shots", [])
+    unit_spots = preset.get("units", [])[: args.units] if args.units is not None else preset.get("units", [])
 
     c = MAP_CENTRE
     # The engine draws a model turned by (rotation + pi): see docs/ART.md. `world` maps a
@@ -223,8 +250,13 @@ def main() -> int:
             zoom = max(7.0, 1.3 * args.spacing * len(args.row))
         shots.append({"name": shot, "x": c + wx, "z": c + wz, "height": ly * k, "yaw": yaw, "pitch": s["pitch"], "zoom": zoom})
 
+    templates: dict[str, str] = {}
+    players = 1
+    if args.scene:
+        items, shots, templates, players = scenes.SCENES[args.scene](args.stations)
+        name = args.scene
     home = SCRATCH / "home"
-    install_mods(home, items, shots, args.art, args.hold_ms, args.show_gui)
+    install_mods(home, items, shots, args.art, args.hold_ms, args.show_gui, templates)
     log_dir = home / ".local/state/0ad/log"
     shutil.rmtree(log_dir, ignore_errors=True)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -232,7 +264,7 @@ def main() -> int:
     xres, yres = args.size.split("x")
     cmd = [
         "stdbuf", "-oL", "pyrogenesis", "-autostart=random/woikos_art_preview", "-autostart-seed=1", "-autostart-size=128",
-        "-autostart-players=1", "-autostart-player=1", "-autostart-victory=endless", "-autostart-disable-replay", "-autostart-visibility=revealed",
+        f"-autostart-players={players}", "-autostart-player=1", "-autostart-victory=endless", "-autostart-disable-replay", "-autostart-visibility=revealed",
         "-mod=public", "-mod=woikos-art", "-mod=woikos-art-preview", "-nosound", "-conf=windowed:true",
         f"-xres={xres}", f"-yres={yres}", "-conf=view.zoom.min:5", "-conf=view.height.min:1", "-conf=view.rotate.x.min:5", "-conf=view.rotate.x.max:89",
         "-conf=hidpi:false",
@@ -249,6 +281,9 @@ def main() -> int:
             m = re.search(r"\[ARTPREVIEW\] shot (\w+)", line)
             if m:
                 geometry = geometry or place_window(game.pid, int(xres), int(yres))
+            if m and m.group(1).startswith("_"):
+                continue  # a warm-up shot: no picture
+            if m:
                 geo = geometry
                 target = args.out / f"{name}_{m.group(1)}.png"
                 if geo is None:

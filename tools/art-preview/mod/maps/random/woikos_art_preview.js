@@ -11,6 +11,7 @@ Engine.LoadLibrary("rmgen");
  * `angle` is the entity's rotation about the vertical axis in radians, as in
  * simulation templates (rmgen measures orientations from the X axis instead).
  * Templates starting with "actor|" show a bare actor, without any gameplay.
+ * Items are placed in order, so their entity ids run from 150 (the director relies on it).
  */
 export function* generateMap()
 {
