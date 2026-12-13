@@ -37,7 +37,7 @@
     <Preview>false</Preview>
   </Visibility>
   <VisualActor>
-    <Actor>structures/celts/hut.xml</Actor>
+    <Actor>structures/woikos/forager_camp.xml</Actor>
   </VisualActor>
   <WoikosBand/>
 </Entity>

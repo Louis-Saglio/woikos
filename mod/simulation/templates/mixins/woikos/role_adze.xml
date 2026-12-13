@@ -41,4 +41,7 @@
   <WoikosPerson>
     <Role>adze</Role>
   </WoikosPerson>
+  <VisualActor>
+    <Actor>units/woikos/lbk/adze_{phenotype}.xml</Actor>
+  </VisualActor>
 </Entity>

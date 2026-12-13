@@ -60,7 +60,7 @@
     <Range>40</Range>
   </Vision>
   <VisualActor>
-    <Actor>structures/tent_big.xml</Actor>
+    <Actor>structures/woikos/founders_camp.xml</Actor>
     <FoundationActor>structures/fndn_3x3.xml</FoundationActor>
   </VisualActor>
   <WoikosHouse>

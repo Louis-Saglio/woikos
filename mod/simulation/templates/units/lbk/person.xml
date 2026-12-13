@@ -88,7 +88,7 @@
     <Range>40</Range>
   </Vision>
   <VisualActor>
-    <Actor>units/britons/citizen_{phenotype}.xml</Actor>
+    <Actor>units/woikos/lbk/unarmed_{phenotype}.xml</Actor>
   </VisualActor>
   <WoikosPerson>
     <Base>units/lbk/person</Base>

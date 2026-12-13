@@ -41,4 +41,7 @@
   <WoikosPerson>
     <Role>axe</Role>
   </WoikosPerson>
+  <VisualActor>
+    <Actor>units/woikos/lbk/axe_{phenotype}.xml</Actor>
+  </VisualActor>
 </Entity>

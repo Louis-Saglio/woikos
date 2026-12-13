@@ -32,4 +32,7 @@
   <WoikosPerson>
     <Stage>child</Stage>
   </WoikosPerson>
+  <VisualActor>
+    <Actor>units/woikos/lbk/child_{phenotype}.xml</Actor>
+  </VisualActor>
 </Entity>

@@ -37,4 +37,7 @@
   <WoikosPerson>
     <Role>unarmed</Role>
   </WoikosPerson>
+  <VisualActor>
+    <Actor>units/woikos/lbk/unarmed_{phenotype}.xml</Actor>
+  </VisualActor>
 </Entity>

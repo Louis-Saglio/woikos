@@ -529,9 +529,10 @@ them can be revisited. Sources for the numbers are in
   (civilisations, resources, templates) rather than a fork of everything:
   the fastest way to a playable prototype, and nothing prevents a full
   replacement later. 0 A.D.'s civilisations are hidden from the game setup.
-- **0 A.D. assets as stand-ins** where Woikos has none yet (units, trees,
-  animals, icons); the longhouse, granary, pen and palisade are Blender-made
-  (see [ART.md](ART.md)).
+- **0 A.D. assets as stand-ins** where Woikos has none yet (trees, animals,
+  icons). People are 0 A.D.'s citizens re-dressed (linen, hide, fur, stone
+  tools) so that every animation keeps working; the longhouse, granary, pen,
+  palisade and the three camps are Blender-made (see [ART.md](ART.md)).
 - **One entity per stage**: a plant's stage (sapling, young, mature, dead)
   and a person's sex, life stage and weapon are template layers; changing
   stage replaces the entity, as 0 A.D.'s promotion does. Templates stay plain
@@ -604,7 +605,8 @@ them can be revisited. Sources for the numbers are in
   0.7x (novice) to 1.5x (master). Founders start with random skills.
 - **Names** are invented from syllables (no Proto-Indo-European pretension):
   a recognisable name helps the player care about a person.
-- **Children** use the adult models for now (0 A.D. has no child model).
+- **Children** are vanilla citizens scaled to about 1.07 m (see ART.md); they
+  only walk, idle and die, since children do not work in the prototype.
 
 - **Raiders can seize people**: an unarmed person or a child can be captured
   (0 A.D.'s capture attack, here called 'seize') and then belongs to the

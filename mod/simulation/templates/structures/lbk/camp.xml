@@ -52,7 +52,7 @@
     <Range>30</Range>
   </Vision>
   <VisualActor>
-    <Actor>structures/tent_greek.xml</Actor>
+    <Actor>structures/woikos/work_camp.xml</Actor>
     <FoundationActor>structures/fndn_2x2.xml</FoundationActor>
   </VisualActor>
   <WoikosHouse>

@@ -61,4 +61,7 @@
   <WoikosPerson>
     <Role>bow</Role>
   </WoikosPerson>
+  <VisualActor>
+    <Actor>units/woikos/lbk/bow_{phenotype}.xml</Actor>
+  </VisualActor>
 </Entity>
