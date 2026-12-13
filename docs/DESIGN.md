@@ -627,8 +627,15 @@ them can be revisited. Sources for the numbers are in
   entity per ~90 m2 (real stands: one stem per ~17 m2). Reason: performance
   and readability; the art can later use clump models.
 - **Seeding** happens around mature trees (mean ~25 m, sometimes up to 150 m:
-  acorns cached by jays) on free ground; crowding caps forest density without
-  a global cap, as the design asks.
+  acorns cached by jays) on free ground; crowding (at most 4 plants within
+  12 m, about one per 110 m2) caps forest density without a global cap, as
+  the design asks. Each mature tree drops 0.15-0.3 seeds a year: few enough
+  that settling seeds stays cheap (each sapling is a new entity), enough for
+  cleared land to grow back within a few decades. Over two centuries without
+  villages the forest holds steady (oak and lime within 1 %).
+- **Hazel needs light**: it takes only where at most one canopy tree stands
+  within 6 m, so it lives on forest edges and in clearings and spreads where
+  people open the forest, as pollen diagrams show for the LBK.
 - **Floods kill saplings on low ground** (less than 2 m above the river, more
   in wet phases). Reason: without it the forest closed over the whole map,
   floodplain included; with it the floodplain stays a wet meadow (aurochs,
