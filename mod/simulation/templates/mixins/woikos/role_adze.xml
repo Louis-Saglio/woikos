@@ -2,6 +2,13 @@
 <!-- Shoe-last adze, the woodworking tool that left most of the wounds at Talheim; the building skill makes it hit harder. -->
 <Entity>
   <Attack>
+    <Capture>
+      <AttackName>Seize</AttackName>
+      <Capture>4</Capture>
+      <MaxRange>3</MaxRange>
+      <RepeatTime>1000</RepeatTime>
+      <RestrictedClasses datatype="tokens">Structure Animal</RestrictedClasses>
+    </Capture>
     <Melee>
       <AttackName>Shoe-last adze</AttackName>
       <Damage>
@@ -24,9 +31,13 @@
       <RestrictedClasses datatype="tokens">!Domestic</RestrictedClasses>
     </Slaughter>
   </Attack>
+  <Capturable disable=""/>
   <Identity>
     <Classes datatype="tokens">Melee Adze</Classes>
   </Identity>
+  <UnitAI>
+    <DefaultStance>defensive</DefaultStance>
+  </UnitAI>
   <WoikosPerson>
     <Role>adze</Role>
   </WoikosPerson>

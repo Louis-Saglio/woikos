@@ -89,8 +89,9 @@ generations.
 There are **no seasons**: at that speed a year passes too fast for sowing and
 harvest to be played. Instead the game has **climate phases** lasting several
 years: dry, wet, cold, mild. This is also closer to what pollen and ice cores
-record (the cold, dry 8.2 ka event around 6200 BC is a candidate for the
-founders' flight).
+record (the cold spells of the 6th millennium BC, around 5700 and 5200 BC,
+are candidates for the founders' flight; the better-known 8.2 ka event ended
+some six centuries before the Linear Pottery culture began).
 
 ### Maps and cultures
 
@@ -513,3 +514,166 @@ Ideas kept for later versions, once the core has been play-tested:
 - The values of k and of the holding time.
 - How labour division differs between cultures.
 - Damage values that make raids hurt without deciding the game.
+
+## Prototype decisions (to review)
+
+Choices made while building the first prototype (December 2026) that this
+document did not settle, each with its reason. They are proposals: any of
+them can be revisited. Sources for the numbers are in
+[RESEARCH.md](RESEARCH.md); tunable values live in
+`mod/simulation/data/woikos/*.json`.
+
+### Scope and technique
+
+- **A mod that depends on 0 A.D.'s `public` mod**, overriding what it must
+  (civilisations, resources, templates) rather than a fork of everything:
+  the fastest way to a playable prototype, and nothing prevents a full
+  replacement later. 0 A.D.'s civilisations are hidden from the game setup.
+- **0 A.D. assets as stand-ins** where Woikos has none yet (units, trees,
+  animals, icons); the longhouse, granary, pen and palisade are Blender-made
+  (see [ART.md](ART.md)).
+- **One entity per stage**: a plant's stage (sapling, young, mature, dead)
+  and a person's sex, life stage and weapon are template layers; changing
+  stage replaces the entity, as 0 A.D.'s promotion does. Templates stay plain
+  data, and 0 A.D.'s components (health, gathering, attack) apply unchanged.
+- **Yearly systems run in slices**: a calendar cuts each 40 s year into 40
+  slices and settles in each slice the entities whose id falls in it, so no
+  single turn carries a whole year of work.
+- **Test tooling in the repository**: `tools/run.py` runs games headless and
+  prints the state of the world as it goes; `tools/autopilot` is a scripted
+  player used to measure the economy. It is not the game's AI, which remains
+  to be written for Woikos's rules.
+
+### Resources
+
+- **Timber is a resource of its own**, split from wood: only mature oaks give
+  it, and longhouses need it. Wood (young trees, dead wood, hazel rods) covers
+  wattle, fences and fuel. Reason: the design wants large posts to weigh on
+  the forest; with a single wood resource any tree would do.
+- **Clay takes metal's slot** (0 A.D. has four resource slots in places);
+  Woikos has no metal. Prestige goods are not in the prototype.
+- **Stone tools wear automatically**: each activity consumes stone per second
+  of work (felling and hunting most); without stone, work slows to 55 % and
+  arrows hit less hard.
+- **Food has a storage capacity**: the founders' camp, longhouses and
+  granaries keep some food; food beyond it spoils at 40 % a year. Reason: a
+  simple stand-in for 'grain stores, meat spoils' that gives granaries a role.
+
+### People
+
+- **About five founders**: two women, two men and an adolescent girl, with
+  three cattle and two sheep, 300 food, 80 stone, a little wood.
+- **The founders' camp**: hide shelters that house one household and receive
+  resources, and rot after about fifteen years. Reason: without any building
+  the founders had nowhere to drop resources, and a longhouse costs too much
+  to be the first building; the camp also sets an early goal (build a
+  longhouse before it falls apart).
+- **Work camps**: cheap lean-tos that receive resources far from home and rot
+  in a few years.
+- **Food per year**: child 12, adolescent 20, adult 25, elder 20; a farmer
+  brings in about 90-150 food a year depending on skill, fertility and the
+  walk to the stores, so one farmer feeds four to five people. Reason: the
+  autopilot showed that at two to three people per farmer the founders starve
+  within two generations whatever the allocation; ethnography gives
+  garden-farmers a similar surplus.
+- **Adolescence starts at 10**: children help from then on (LBK children's
+  graves already carry tools around that age), which also lets a young
+  village recover from a bad decade.
+- **Births**: a fertile woman (16-40) gives birth with probability 1/2.5 a
+  year (farmers' interval, research: 2.7), scaled down when last year's food
+  ratio was short, and only while the village has room in houses with water.
+- **Deaths**: yearly mortality by age band (15 % in the first year, 1 % for
+  adults, 2 % past 45) plus old age, drawn when someone becomes an elder (at
+  45) and announced two years ahead. Calibrated loosely on Gurven & Kaplan's
+  forager-horticulturalist tables.
+- **Famine** kills in a fixed order when the year's food ratio falls under
+  75 %: youngest children, then elders, then the others. Work output is never
+  reduced by hunger, as the design asks.
+- **Experience**: each activity has a skill in [0, 1] that grows with
+  practice, faster for adolescents and next to an elder; output goes from
+  0.7x (novice) to 1.5x (master). Founders start with random skills.
+- **Names** are invented from syllables (no Proto-Indo-European pretension):
+  a recognisable name helps the player care about a person.
+- **Children** use the adult models for now (0 A.D. has no child model).
+
+- **Raiders can seize people**: an unarmed person or a child can be captured
+  (0 A.D.'s capture attack, here called 'seize') and then belongs to the
+  captor's village; people holding a weapon cannot be seized, only killed.
+  Reason: the research brief (Talheim, Schöneck-Kilianstädten, Asparn) shows
+  massacres with young women missing, read as abductions; capture gives a
+  raid a goal other than killing and makes guarding the village matter.
+- **Armed people defend themselves** (defensive stance), the unarmed flee.
+
+### Buildings
+
+- **Longhouse**: room for 10, receives every resource, roots the territory,
+  needs water within 250 m (river, flowing spring or well); 150 timber, 60
+  wood, 50 clay. It rots after 25 years (10 % of its hitpoints a year) and
+  shelters nobody once half rotten; repairing it costs 60 % of its price in
+  proportion to the damage. Reason: the research brief's house generation of
+  25-30 years, and repairs are attested.
+- **Fields**: 20 x 20 m gardens with a fertility that falls slowly with each
+  harvest (down to 50 %) and rises with livestock kept within 45 m (manure);
+  a field nobody harvests for six years is abandoned. Fields are about five
+  times smaller than real household gardens (~1.5 ha) to stay in view.
+
+### Environment
+
+- **Trees**: oak (sapling ~10 years, young ~50, mature ~250), lime (a little
+  faster) and hazel (nuts within ~5 years; it needs light). Stage durations are
+  random around their mean. Post-grade oak comes after ~60 years instead of
+  the research's 80-130 so that a ten-generation game sees oaks mature.
+- **One tree entity stands for a clump of trees**: equilibrium forest has one
+  entity per ~90 m2 (real stands: one stem per ~17 m2). Reason: performance
+  and readability; the art can later use clump models.
+- **Seeding** happens around mature trees (mean ~25 m, sometimes up to 150 m:
+  acorns cached by jays) on free ground; crowding (at most 4 plants within
+  12 m, about one per 110 m2) caps forest density without a global cap, as
+  the design asks. Each mature tree drops 0.15-0.3 seeds a year: few enough
+  that settling seeds stays cheap (each sapling is a new entity), enough for
+  cleared land to grow back within a few decades. Over two centuries without
+  villages the forest holds steady (oak and lime within 1 %).
+- **Hazel needs light**: it takes only where at most one canopy tree stands
+  within 6 m, so it lives on forest edges and in clearings and spreads where
+  people open the forest, as pollen diagrams show for the LBK.
+- **Floods kill saplings on low ground** (less than 2 m above the river, more
+  in wet phases). Reason: without it the forest closed over the whole map,
+  floodplain included; with it the floodplain stays a wet meadow (aurochs,
+  pasture), as pollen records suggest for the Wetterau.
+- **Wildlife densities are game densities**, 3-5 times those of Białowieża
+  (red deer 20/km2 at best, boar 12, aurochs 4, wolves 1.5); real densities
+  would leave a few deer on a whole map. Wild births follow the room left on
+  the whole map, from a yearly survey of the tree cover; local crowding only
+  makes herds move on. Livestock breeds with the pasture around it.
+- **The map is part of a larger land**: a wild species that runs low gets a
+  herd walking in from a map edge now and then. Reason: the design's 'a
+  hunted-out valley refills from its neighbours', and no species dies out for
+  good on a small map (wolves and bears could not live on a single map).
+- **Wolves** eat about one deer each a year (real: ~50 prey) and hunt
+  livestock only when no wild prey is in reach and nobody guards it.
+
+### Hunter-gatherers
+
+- **A band per ~3 km2**, camping deep in the forest: 6-8 people who hunt game
+  around their camp and move it every 5-9 years, away from villages.
+- **Attitude per village**, from hostile to friendly: every village structure
+  within 300 m of the camp sours it each year, time heals it, trade and
+  marriage improve it, attacking a forager worsens it a lot. A hostile band
+  raids the village's livestock or people. Reason: the design's 'they may
+  turn hostile to the player who takes most of their forest'.
+- **Hunter-gatherers and villagers fight on sight only when the band is
+  hostile** to that village. 0 A.D. makes gaia the enemy of every player, so
+  without this they shot every woodcutter who came near their camp and
+  villagers attacked them on sight, a war nobody chose that wiped villages
+  out in the autopilot runs. Raiders strike one target, then walk home.
+- **Exchanges at the camp** when someone of the village stands next to it:
+  flint for grain, meat for pots; a friendly band gives a bride (an adult
+  woman skilled in hunting and gathering) for a gift of food and pots, at most
+  once every six years.
+
+### Victory
+
+- **Target** = 1.5 / (number of players) x 40 people/km2 x map area, at least
+  20; hold it for 15 years in a row. The 40 people/km2 is a placeholder until
+  the carrying capacity is measured with the autopilot as the design plans.
+- A village whose people are all dead is defeated.

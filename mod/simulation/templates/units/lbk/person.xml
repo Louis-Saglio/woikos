@@ -18,6 +18,12 @@
       structures/wallset_palisade
     </Entities>
   </Builder>
+  <!-- People can be seized by raiders, armed people excepted (role layers). -->
+  <Capturable>
+    <CapturePoints>100</CapturePoints>
+    <RegenRate>1</RegenRate>
+    <GarrisonRegenRate>0</GarrisonRegenRate>
+  </Capturable>
   <Cost>
     <Population>1</Population>
     <BuildTime>1</BuildTime>
@@ -41,7 +47,7 @@
     <BaseSpeed>1.0</BaseSpeed>
     <Rates>
       <food.fruit>1.5</food.fruit>
-      <food.grain>3.0</food.grain>
+      <food.grain>4.5</food.grain>
       <food.meat>3.0</food.meat>
       <wood.tree>1.0</wood.tree>
       <timber.tree>1.0</timber.tree>

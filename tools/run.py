@@ -25,6 +25,7 @@ import sys
 import time
 from pathlib import Path
 
+
 REPO = Path(__file__).resolve().parent.parent
 SCRATCH = Path(os.environ.get("TMPDIR", Path.home() / ".hermes/cache/scratch")) / "woikos-run"
 
@@ -42,30 +43,54 @@ def prepare_home(home, args):
     mods.mkdir(parents=True)
     (mods / "woikos").symlink_to(REPO / "mod")
     shutil.copytree(REPO / "tools/harness/mod", mods / "woikos-harness")
-    settings = {"years": args.years, "reportEvery": args.report_every, "removeVillages": args.no_villages,
-                "victory": args.victory}
+    settings = {
+        "years": args.years,
+        "reportEvery": args.report_every,
+        "removeVillages": args.no_villages,
+        "victory": args.victory,
+        "tour": args.tour,
+        "scenario": args.scenario,
+    }
     (mods / "woikos-harness/simulation/data/woikos_harness.json").write_text(json.dumps(settings))
     if args.autopilot:
         shutil.copytree(REPO / "tools/autopilot/mod", mods / "woikos-autopilot")
-        autopilot = {"players": list(range(1, args.players + 1)), "interval": 2000}
+        players = args.autopilot_players or list(range(1, args.players + 1))
+        autopilot = {"players": players, "interval": 2000}
         (mods / "woikos-autopilot/simulation/data/woikos_autopilot.json").write_text(json.dumps(autopilot))
 
 
 def build_command(args):
-    cmd = ["stdbuf", "-oL", "pyrogenesis", f"-autostart=random/{args.map}",
-           f"-autostart-seed={args.seed}", f"-autostart-aiseed={args.seed}",
-           f"-autostart-size={args.size}", f"-autostart-players={args.players}",
-           "-autostart-biome=generic/temperate", "-autostart-victory=endless",
-           "-mod=public", "-mod=woikos", "-mod=woikos-harness"]
+    cmd = [
+        "stdbuf",
+        "-oL",
+        "pyrogenesis",
+        f"-autostart=random/{args.map}",
+        f"-autostart-seed={args.seed}",
+        f"-autostart-aiseed={args.seed}",
+        f"-autostart-size={args.size}",
+        f"-autostart-players={args.players}",
+        "-autostart-biome=generic/temperate",
+        "-autostart-victory=endless",
+        "-mod=public",
+        "-mod=woikos",
+        "-mod=woikos-harness",
+    ]
     if args.autopilot:
         cmd.append("-mod=woikos-autopilot")
     for player in range(1, args.players + 1):
         cmd.append(f"-autostart-civ={player}:lbk")
     if args.visual:
         # Sound stays on (muted): the session GUI assumes music exists.
-        cmd += ["-autostart-player=1",
-                "-conf=sound.mastergain:0", "-conf=windowed:true", "-xres=1600", "-yres=900",
-                f"-autostart-speed={args.speed}"]
+        if args.reveal:
+            cmd.append("-autostart-visibility=revealed")
+        cmd += [
+            "-autostart-player=1",
+            "-conf=sound.mastergain:0",
+            "-conf=windowed:true",
+            "-xres=1600",
+            "-yres=900",
+            f"-autostart-speed={args.speed}",
+        ]
     else:
         cmd += ["-autostart-nonvisual", "-autostart-player=-1", "-autostart-disable-replay"]
     return cmd
@@ -78,12 +103,20 @@ def main():
     parser.add_argument("--report-every", type=float, default=5, help="game years between two reports")
     parser.add_argument("--players", type=int, default=1)
     parser.add_argument("--victory", action="store_true", help="play with the population victory condition")
-    parser.add_argument("--no-villages", action="store_true", help="remove the players' entities: the ecosystem runs alone")
-    parser.add_argument("--autopilot", action="store_true", help="every player is run by the autopilot (tools/autopilot)")
+    parser.add_argument("--scenario", choices=["raid"], help="test scenario played by the harness")
+    parser.add_argument(
+        "--no-villages", action="store_true", help="remove the players' entities: the ecosystem runs alone"
+    )
+    parser.add_argument("--autopilot", action="store_true", help="players are run by the autopilot (tools/autopilot)")
+    parser.add_argument("--autopilot-players", type=int, nargs="+", help="only these players are run by the autopilot")
     parser.add_argument("--size", type=int, default=256)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--visual", action="store_true")
     parser.add_argument("--speed", type=float, default=1)
+    parser.add_argument("--reveal", action="store_true", help="visual: the whole map is revealed")
+    parser.add_argument(
+        "--tour", type=float, default=0, help="visual: select one entity of each kind in turn, this many seconds each"
+    )
     parser.add_argument("--timeout", type=float, default=3600)
     parser.add_argument("--out", type=Path, help="output directory (default: scratch)")
     parser.add_argument("--quiet", action="store_true", help="print only the final summary")
@@ -96,25 +129,33 @@ def main():
     prepare_home(home, args)
     out.mkdir(parents=True, exist_ok=True)
     report = (out / "report.jsonl").open("w")
-    log = (out / "stdout.log").open("w")
+    log = (out / "stdout.log").open("w", buffering=1)
 
     started = time.monotonic()
     turns = 0
-    with subprocess.Popen(build_command(args), env=isolated_env(home), cwd=home, stdout=subprocess.PIPE,
-                          stderr=subprocess.STDOUT, text=True) as proc:
+    with subprocess.Popen(
+        build_command(args),
+        env=isolated_env(home),
+        cwd=home,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    ) as proc:
         assert proc.stdout is not None
         for line in proc.stdout:
             if line.startswith("Turn "):
                 turns += 1
                 continue
             log.write(line)
+            if line.startswith("[TOUR] ") or line.startswith("[WOIKOS-RAID] "):
+                print(line.rstrip(), flush=True)
             if line.startswith("[AUTOPILOT] ") and args.verbose:
                 print(line.rstrip(), flush=True)
             if line.startswith("[WOIKOS] "):
-                report.write(line[len("[WOIKOS] "):])
+                report.write(line[len("[WOIKOS] ") :])
                 report.flush()
                 if not args.quiet:
-                    print(summarise(json.loads(line[len("[WOIKOS] "):])), flush=True)
+                    print(summarise(json.loads(line[len("[WOIKOS] ") :])), flush=True)
             if time.monotonic() - started > args.timeout:
                 proc.kill()
                 print("run: timeout", file=sys.stderr)
@@ -125,9 +166,12 @@ def main():
     interesting = home / ".local/state/0ad/log/interestinglog.html"
     if interesting.exists():
         text = interesting.read_text(errors="replace")
-        errors = [re.sub(r"<[^>]+>", "", m).strip() for m in re.findall(r"(?:ERROR|WARNING)[^\n]*(?:\n(?!<p)[^\n]*)*", text)]
-    print(f"run: {turns} turns in {elapsed:.0f}s ({turns / max(elapsed, 1e-9):.0f} turns/s), exit {proc.returncode}, "
-          f"{len(errors)} errors/warnings, report {out / 'report.jsonl'}")
+        entries = re.findall(r"(?:ERROR|WARNING)[^\n]*(?:\n(?!<p)[^\n]*)*", text)
+        errors = [re.sub(r"<[^>]+>", "", entry).strip() for entry in entries]
+    print(
+        f"run: {turns} turns in {elapsed:.0f}s ({turns / max(elapsed, 1e-9):.0f} turns/s), exit {proc.returncode}, "
+        f"{len(errors)} errors/warnings, report {out / 'report.jsonl'}"
+    )
     for error in errors[:40]:
         print("  " + error[:600])
     return 1 if errors or proc.returncode not in (0, None) else 0
@@ -146,9 +190,11 @@ def summarise(state):
     parts.append("animals " + " ".join(f"{k}={v}" for k, v in sorted(census.get("animals", {}).items())))
     for village in state.get("villages", []):
         stages = village["stages"]
-        parts.append(f"P{village['player']}: pop {village['population']} "
-                     f"({stages['child']}c {stages['adolescent']}y {stages['adult']}a {stages['elder']}e) "
-                     f"room {village['room']} food {village['food']:.0f} ratio {village['foodRatio']:.2f}")
+        parts.append(
+            f"P{village['player']}: pop {village['population']} "
+            f"({stages['child']}c {stages['adolescent']}y {stages['adult']}a {stages['elder']}e) "
+            f"room {village['room']} food {village['food']:.0f} ratio {village['foodRatio']:.2f}"
+        )
     return " | ".join(parts)
 
 

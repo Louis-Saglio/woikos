@@ -15,11 +15,10 @@ var g_WoikosVillagePanel = {
 		const climate = Engine.GuiInterfaceCall("WoikosGetClimate");
 		const stages = village.stages;
 		const lines = [
-			sprintf(translate("Year %(year)s — %(climate)s climate"), {
-				"year": village.year + 1,
-				"climate": climate ? climate.name : "—"
-			}),
-			sprintf(translate("%(population)s people, room for %(room)s: %(children)s children, %(adolescents)s adolescents, %(adults)s adults, %(elders)s elders"), {
+			climate ?
+				sprintf(translate("Year %(year)s — %(climate)s climate"), { "year": village.year + 1, "climate": translate(climate.name) }) :
+				sprintf(translate("Year %(year)s"), { "year": village.year + 1 }),
+			sprintf(translate("%(population)s people, room for %(room)s: %(children)s children, %(adolescents)s young, %(adults)s adults, %(elders)s old"), {
 				"population": village.population,
 				"room": village.room,
 				"children": stages.child,
@@ -43,6 +42,11 @@ var g_WoikosVillagePanel = {
 				"deaths": last.events.deaths,
 				"spoiled": Math.round(last.events.spoiled)
 			}));
+			if (last.events.killed || last.events.seized)
+				lines.push(coloredText(sprintf(translate("Last year: %(killed)s killed, %(seized)s carried off"), {
+					"killed": last.events.killed ?? 0,
+					"seized": last.events.seized ?? 0
+				}), "orange"));
 		}
 		if (village.noTools)
 			lines.push(coloredText(translate("No stone: makeshift tools slow the work."), "orange"));

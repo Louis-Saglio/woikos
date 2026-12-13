@@ -40,7 +40,15 @@ WoikosVillage.prototype.OnGlobalInitGame = function()
 
 WoikosVillage.prototype.NewEvents = function()
 {
-	return { "births": 0, "deaths": 0, "starved": 0, "spoiled": 0 };
+	return { "births": 0, "deaths": 0, "starved": 0, "killed": 0, "seized": 0, "spoiled": 0 };
+};
+
+/**
+ * Counts one event of the year (see NewEvents).
+ */
+WoikosVillage.prototype.CountEvent = function(event, count = 1)
+{
+	this.events[event] += count;
 };
 
 WoikosVillage.prototype.GetPlayerID = function()
@@ -259,6 +267,7 @@ WoikosVillage.prototype.SettleDeath = function(entity, cmpPerson)
 WoikosVillage.prototype.Kill = function(entity)
 {
 	++this.events.deaths;
+	Engine.QueryInterface(entity, IID_WoikosPerson)?.MarkNaturalDeath();
 	const cmpHealth = Engine.QueryInterface(entity, IID_Health);
 	if (cmpHealth)
 		cmpHealth.Kill();

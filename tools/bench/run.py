@@ -28,6 +28,7 @@ import sys
 import time
 from pathlib import Path
 
+
 BENCH_MOD = Path(__file__).resolve().parent / "mod"
 SCRATCH = Path(os.environ.get("TMPDIR", Path.home() / ".hermes/cache/scratch")) / "woikos-bench"
 WARMUP_TURNS = 20
@@ -60,26 +61,47 @@ def run_probe(args, animals, trees):
     mods = home / ".local/share/0ad/mods"
     mods.mkdir(parents=True)
     shutil.copytree(BENCH_MOD, mods / "woikos-bench")
-    params = {"trees": trees, "treeTemplate": args.tree_template,
-              "animals": animals, "animalTemplate": args.template,
-              "minutes": 1000 if args.visual else args.minutes}
+    params = {
+        "trees": trees,
+        "treeTemplate": args.tree_template,
+        "animals": animals,
+        "animalTemplate": args.template,
+        "minutes": 1000 if args.visual else args.minutes,
+    }
     (mods / "woikos-bench/simulation/data/woikos_bench_params.json").write_text(json.dumps(params))
 
-    cmd = ["stdbuf", "-oL", "pyrogenesis", "-autostart=random/woikos_bench",
-           "-autostart-seed=1", f"-autostart-size={args.size}", "-autostart-players=1",
-           "-autostart-player=-1", "-autostart-victory=endless", "-autostart-disable-replay",
-           "-mod=public", "-mod=woikos-bench"]
+    cmd = [
+        "stdbuf",
+        "-oL",
+        "pyrogenesis",
+        "-autostart=random/woikos_bench",
+        "-autostart-seed=1",
+        f"-autostart-size={args.size}",
+        "-autostart-players=1",
+        "-autostart-player=-1",
+        "-autostart-victory=endless",
+        "-autostart-disable-replay",
+        "-mod=public",
+        "-mod=woikos-bench",
+    ]
     if args.visual:
         # Lift the 60 fps cap so the probe measures headroom, not the limiter.
-        cmd += ["-nosound", "-conf=windowed:true", "-xres=1600", "-yres=900",
-                "-conf=adaptivefps.session:1000", "-conf=vsync:false"]
+        cmd += [
+            "-nosound",
+            "-conf=windowed:true",
+            "-xres=1600",
+            "-yres=900",
+            "-conf=adaptivefps.session:1000",
+            "-conf=vsync:false",
+        ]
     else:
         cmd += ["-autostart-nonvisual"]
 
     turn_stamps, fps = [], []
     started = time.monotonic()
-    with subprocess.Popen(cmd, env=isolated_env(home), stdout=subprocess.PIPE,
-                          stderr=subprocess.STDOUT, text=True) as proc:
+    with subprocess.Popen(
+        cmd, env=isolated_env(home), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+    ) as proc:
         assert proc.stdout is not None
         for line in proc.stdout:
             if line.startswith("Turn "):
@@ -90,12 +112,20 @@ def run_probe(args, animals, trees):
                 proc.kill()
                 break
 
-    result = {"animals": animals, "trees": trees, "template": args.template, "size": args.size,
-              "visual": args.visual, "returncode": proc.returncode}
+    result = {
+        "animals": animals,
+        "trees": trees,
+        "template": args.template,
+        "size": args.size,
+        "visual": args.visual,
+        "returncode": proc.returncode,
+    }
     if args.visual:
         result.update(summarise(fps, "fps"))
     else:
-        steady = [1000 * (b - a) for a, b in zip(turn_stamps[WARMUP_TURNS:], turn_stamps[WARMUP_TURNS + 1:])]
+        steady = [
+            1000 * (b - a) for a, b in zip(turn_stamps[WARMUP_TURNS:], turn_stamps[WARMUP_TURNS + 1 :], strict=False)
+        ]
         result["turns"] = len(turn_stamps)
         result["load_s"] = (turn_stamps[0] - started) if turn_stamps else None
         result.update(summarise(steady, "ms"))
@@ -108,11 +138,12 @@ def run_probe(args, animals, trees):
 def describe(r):
     head = f"animals={r['animals']:5d} trees={r['trees']:5d} {r['template']} size={r['size']}: "
     if r["visual"]:
-        body = (f"fps mean {r.get('fps_mean', 0):.1f} p05 {r.get('fps_p05', 0):.1f} "
-                f"p50 {r.get('fps_p50', 0):.1f}")
+        body = f"fps mean {r.get('fps_mean', 0):.1f} p05 {r.get('fps_p05', 0):.1f} p50 {r.get('fps_p50', 0):.1f}"
     else:
-        body = (f"{r['turns']} turns, load {r['load_s'] or 0:.1f}s, ms/turn mean {r.get('ms_mean', 0):.1f} "
-                f"p50 {r.get('ms_p50', 0):.1f} p95 {r.get('ms_p95', 0):.1f} max {r.get('ms_max', 0):.1f}")
+        body = (
+            f"{r['turns']} turns, load {r['load_s'] or 0:.1f}s, ms/turn mean {r.get('ms_mean', 0):.1f} "
+            f"p50 {r.get('ms_p50', 0):.1f} p95 {r.get('ms_p95', 0):.1f} max {r.get('ms_max', 0):.1f}"
+        )
     return head + body + f", errors {r['errors']}"
 
 

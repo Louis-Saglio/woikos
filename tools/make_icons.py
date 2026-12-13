@@ -16,6 +16,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageEnhance
 
+
 REPO = Path(__file__).resolve().parent.parent
 ICONS_IN_ZIP = "art/textures/ui/session/icons/resources/{}.png.cached.dds"
 ICONS_OUT = REPO / "mod/art/textures/ui/session/icons/resources"
@@ -62,11 +63,14 @@ def draw_role_icons():
     """Simple drawn icons for the combat-role buttons (64 x 64, transparent)."""
     ROLE_ICONS_OUT.mkdir(parents=True, exist_ok=True)
     scale = 4  # draw large, downsample for smooth edges
+
     def canvas():
         image = Image.new("RGBA", (64 * scale, 64 * scale), (0, 0, 0, 0))
         return image, ImageDraw.Draw(image)
+
     def save(image, name):
         image.resize((64, 64), Image.LANCZOS).save(ROLE_ICONS_OUT / f"role_{name}.png")
+
     def s(*points):
         return [v * scale for v in points]
 

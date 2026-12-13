@@ -2,6 +2,10 @@
 <!-- Children cannot be controlled: they wander around, eat and grow up. -->
 <Entity>
   <Builder disable=""/>
+  <Capturable>
+    <CapturePoints>20</CapturePoints>
+    <RegenRate>0.5</RegenRate>
+  </Capturable>
   <Health>
     <Max op="mul">0.4</Max>
   </Health>

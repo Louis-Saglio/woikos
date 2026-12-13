@@ -181,6 +181,25 @@ function WoikosNotify(players, message, parameters = {})
 	});
 }
 
+/**
+ * Whether an entity attacks another one on sight: a hunter-gatherer and a
+ * village's person only when the band is hostile to that village.
+ */
+function WoikosFightsOnSight(entity, target)
+{
+	let cmpForager = Engine.QueryInterface(entity, IID_WoikosForager);
+	let other = target;
+	if (!cmpForager)
+	{
+		cmpForager = Engine.QueryInterface(target, IID_WoikosForager);
+		other = entity;
+	}
+	if (!cmpForager)
+		return true;
+	const owner = Engine.QueryInterface(other, IID_Ownership)?.GetOwner();
+	return !(owner > 0) || cmpForager.IsHostileTo(owner);
+}
+
 Engine.RegisterGlobal("WoikosData", WoikosData);
 Engine.RegisterGlobal("WoikosInterpolate", WoikosInterpolate);
 Engine.RegisterGlobal("WoikosRandomCount", WoikosRandomCount);
@@ -195,3 +214,4 @@ Engine.RegisterGlobal("WoikosMapAreaKm2", WoikosMapAreaKm2);
 Engine.RegisterGlobal("WoikosRandomEdgePoint", WoikosRandomEdgePoint);
 Engine.RegisterGlobal("WoikosKeepIfPlaceable", WoikosKeepIfPlaceable);
 Engine.RegisterGlobal("WoikosNotify", WoikosNotify);
+Engine.RegisterGlobal("WoikosFightsOnSight", WoikosFightsOnSight);

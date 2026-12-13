@@ -1,0 +1,28 @@
+# Python tools of Woikos (tools/): `ruff check` and `ruff format --check`.
+line-length = 120
+target-version = "py311"
+
+[lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "B",        # bugbear
+    "I",        # import order
+    "UP",       # modern syntax
+    "N",        # naming
+    "SIM",      # simplifications
+    "ARG",      # unused arguments
+    "PLE", "PLW", # pylint errors and warnings
+    "RUF",
+]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # typographic dashes and quotes are intended in prose
+    "PLW2901",                     # rebinding a loop variable is idiomatic here
+]
+
+[lint.per-file-ignores]
+# Blender scripts follow bpy's conventions (single-letter mesh variables, upper-case constants in functions).
+"tools/blender/**" = ["N806"]
+
+[lint.isort]
+lines-after-imports = 2

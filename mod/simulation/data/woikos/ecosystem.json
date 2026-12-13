@@ -20,7 +20,7 @@
 					"Template": "gaia/woikos/oak_mature",
 					"MeanYears": 250,
 					"Next": "dead",
-					"Seeds": 0.5,
+					"Seeds": 0.15,
 					"Canopy": true
 				},
 				"dead": {
@@ -49,7 +49,7 @@
 					"Template": "gaia/woikos/lime_mature",
 					"MeanYears": 200,
 					"Next": "dead",
-					"Seeds": 0.6,
+					"Seeds": 0.2,
 					"Canopy": true
 				},
 				"dead": {
@@ -72,23 +72,24 @@
 					"Template": "gaia/woikos/hazel",
 					"MeanYears": 60,
 					"Next": null,
-					"Seeds": 0.4,
+					"Seeds": 0.3,
 					"ShadeIntolerant": true
 				}
 			}
 		}
 	},
 	"Seeding": {
-		"_doc": "A seed lands at a random distance in [MinRange, MaxRange], or with probability LongRangeChance up to LongRange (acorns cached by jays: mean ~70 m, 95 % within 200 m). It takes only on free ground: no plant closer than Spacing, fewer than CrowdingMax plants within CrowdingRadius, no structure within StructureClearance; a shade-intolerant species (hazel) also needs no canopy tree (a stage marked Canopy) within ShadeRadius.",
+		"_doc": "A seed lands at a random distance in [MinRange, MaxRange], or with probability LongRangeChance up to LongRange (acorns cached by jays: mean ~70 m, 95 % within 200 m). It takes only on free ground: no plant closer than Spacing, fewer than CrowdingMax plants within CrowdingRadius, no structure within StructureClearance; a shade-intolerant species (hazel) also needs at most ShadeMax canopy trees (stages marked Canopy) within ShadeRadius.",
 		"MinRange": 4,
 		"MaxRange": 25,
 		"LongRangeChance": 0.15,
 		"LongRange": 150,
 		"Spacing": 3.5,
-		"CrowdingRadius": 14,
-		"CrowdingMax": 2,
+		"CrowdingRadius": 12,
+		"CrowdingMax": 4,
 		"StructureClearance": 14,
-		"ShadeRadius": 6
+		"ShadeRadius": 6,
+		"ShadeMax": 1
 	},
 	"Flooding": {
 		"_doc": "Floods kill saplings on low ground: a sapling standing less than Height metres above the water dies with probability Rate a year (Height scales with the climate's Floods factor). This keeps floodplain meadows open.",

@@ -4,4 +4,7 @@
   <Identity>
     <Classes datatype="tokens">Plant</Classes>
   </Identity>
+  <!-- The minimap draws at most 16384 entities: trees would fill it. The
+       forest still shows on it by its ground texture. -->
+  <Minimap disable=""/>
 </Entity>

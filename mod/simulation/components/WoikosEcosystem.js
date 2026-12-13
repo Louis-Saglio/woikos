@@ -63,7 +63,7 @@ WoikosEcosystem.prototype.GetBands = function()
  */
 WoikosEcosystem.prototype.NewEvents = function()
 {
-	return { "births": {}, "deaths": {}, "killed": {}, "hunted": {}, "immigrants": {} };
+	return { "births": {}, "deaths": {}, "killed": {}, "hunted": {}, "immigrants": {}, "seeds": {}, "saplings": {} };
 };
 
 WoikosEcosystem.prototype.CountEvent = function(event, species, count = 1)
@@ -334,12 +334,16 @@ WoikosEcosystem.prototype.Seed = function(species, parentPosition)
 	const point = WoikosRandomPointAround(parentPosition,
 		longRange ? seeding.MaxRange : seeding.MinRange,
 		longRange ? seeding.LongRange : seeding.MaxRange);
+	this.CountEvent("seeds", species);
 	if (!point || !this.IsFreeForSeed(species, point))
 		return false;
 
 	const sapling = WoikosData("ecosystem").Plants[species].Stages.sapling;
 	const entity = WoikosSpawn(sapling.Template, point, 0);
-	return entity != INVALID_ENTITY && WoikosKeepIfPlaceable(entity);
+	if (entity == INVALID_ENTITY || !WoikosKeepIfPlaceable(entity))
+		return false;
+	this.CountEvent("saplings", species);
+	return true;
 };
 
 WoikosEcosystem.prototype.IsFreeForSeed = function(species, point)
@@ -354,18 +358,19 @@ WoikosEcosystem.prototype.IsFreeForSeed = function(species, point)
 	}
 	if (neighbours.length >= seeding.CrowdingMax)
 		return false;
-	if (WoikosData("ecosystem").Plants[species].Stages.mature.ShadeIntolerant && this.IsShaded(point, seeding.ShadeRadius))
+	if (WoikosData("ecosystem").Plants[species].Stages.mature.ShadeIntolerant &&
+		this.CountCanopy(point, seeding.ShadeRadius) > seeding.ShadeMax)
 		return false;
 	return !WoikosEntitiesAround(point, seeding.StructureClearance, this.AllOwners(), IID_BuildRestrictions).length;
 };
 
 /**
- * Whether a canopy tree stands within a range of a point.
+ * How many canopy trees stand within a range of a point.
  */
-WoikosEcosystem.prototype.IsShaded = function(point, range)
+WoikosEcosystem.prototype.CountCanopy = function(point, range)
 {
-	return WoikosEntitiesAround(point, range, [0], IID_WoikosPlant).some(plant =>
-		Engine.QueryInterface(plant, IID_WoikosPlant).GetStageData().Canopy);
+	return WoikosEntitiesAround(point, range, [0], IID_WoikosPlant).filter(plant =>
+		Engine.QueryInterface(plant, IID_WoikosPlant).GetStageData().Canopy).length;
 };
 
 /**

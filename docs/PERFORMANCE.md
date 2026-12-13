@@ -58,3 +58,22 @@ the order of magnitude, not a curve.
 - **Trees are free to simulate**; their cost is in rendering (≈ 400 fps with
   8000 trees in this test) and in yearly bookkeeping scripts, which must be
   spread over many turns rather than run in one.
+
+## Seeding cost (prototype, December 2026)
+
+Settling a year costs little per tree, but every seed that takes is a new
+entity, and creating entities is expensive (about a millisecond each,
+obstruction check included). Headless runs on a normal map (384), first ten
+years, no villages:
+
+| Seeding | Turns/s |
+|---|---|
+| no seeding at all | 94 |
+| 14 m / 2 plants, 0.5 seeds a year | 81 |
+| 12 m / 4 plants, 0.15-0.3 seeds a year (kept) | ~55 |
+| 10 m / 4 plants, 0.5 seeds a year | 30 |
+
+The kept setting fills the gaps the map generator leaves during the first
+decades (hundreds of saplings a year), then settles to a few dozen a year.
+Generating the map at the forest's equilibrium density would remove the
+start-up cost.

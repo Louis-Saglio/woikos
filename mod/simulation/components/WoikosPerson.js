@@ -96,7 +96,38 @@ WoikosPerson.prototype.Setup = function(data)
 
 WoikosPerson.prototype.OnEntityRenamed = function(msg)
 {
+	this.renamed = true;
 	Engine.QueryInterface(msg.newentity, IID_WoikosPerson)?.TakeOver(this);
+};
+
+/**
+ * The village settles natural deaths itself; any other death is a killing.
+ */
+WoikosPerson.prototype.MarkNaturalDeath = function()
+{
+	this.naturalDeath = true;
+};
+
+/**
+ * Tells the village when one of its people is killed or seized; a person
+ * seized by raiders joins their village.
+ */
+WoikosPerson.prototype.OnOwnershipChanged = function(msg)
+{
+	if (!(msg.from > 0))
+		return;
+	const parameters = { "name": this.name };
+	if (msg.to == INVALID_PLAYER)
+	{
+		if (!this.renamed && !this.naturalDeath)
+			QueryPlayerIDInterface(msg.from, IID_WoikosVillage)?.CountEvent("killed");
+		return;
+	}
+	if (msg.to <= 0)
+		return;
+	QueryPlayerIDInterface(msg.from, IID_WoikosVillage)?.CountEvent("seized");
+	WoikosNotify([msg.from], "%(name)s has been carried off by raiders.", parameters);
+	WoikosNotify([msg.to], "%(name)s has been brought back to the village as a captive.", parameters);
 };
 
 /**
@@ -109,6 +140,13 @@ WoikosPerson.prototype.TakeOver = function(previous)
 	this.skills = clone(previous.skills);
 	this.appliedOutput = {};
 	this.ApplyModifiers();
+	// 0 A.D. keeps the stance through a template change; a new weapon comes
+	// with its own (armed people defend themselves, the unarmed flee).
+	if (previous.GetRole() != this.GetRole())
+	{
+		const cmpUnitAI = Engine.QueryInterface(this.entity, IID_UnitAI);
+		cmpUnitAI?.SwitchToStance(cmpUnitAI.template.DefaultStance);
+	}
 };
 
 WoikosPerson.prototype.GetId = function() { return this.id; };
