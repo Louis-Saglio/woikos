@@ -7,10 +7,10 @@ The session GUI asks for `action-gather-<subtype>` whenever a selected gatherer
 points at a resource, and for `action-return-<type>` whenever one carrying a
 load points at a dropsite. Vanilla has cursors for `tree` and `rock` and for
 returning food, wood, stone and metal, not for Woikos' clay `pit` nor its
-`timber` and `clay` types (clay is the code in metal.json): the cursor failed to load, and the engine crashed in SDL right
-after logging it. Each cursor here is derived from a vanilla one read from
-the installed game (nothing from 0 A.D. is committed unchanged; CC-BY-SA 3.0,
-see docs/ART.md):
+`timber` and `clay` types (clay is the code in metal.json): the cursor failed
+to load, and the engine crashed in SDL right after logging it. Each cursor here
+is derived from a vanilla one read from the installed game (nothing from 0 A.D.
+is committed unchanged; CC-BY-SA 3.0, see docs/ART.md):
 
     action-gather-pit      action-gather-rock, the grey blocks tinted clay ochre
     action-return-timber   action-return-wood, tinted dark oak
