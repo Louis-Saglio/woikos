@@ -26,7 +26,7 @@
 		},
 		{
 			"Template": "woikos/role_unarmed|woikos/sex_female|woikos/stage_adult|units/lbk/person",
-			"Count": 2
+			"Count": 3
 		},
 		{
 			"Template": "woikos/role_unarmed|woikos/sex_male|woikos/stage_adult|units/lbk/person",
@@ -34,6 +34,9 @@
 		},
 		{
 			"Template": "woikos/role_unarmed|woikos/sex_female|woikos/stage_adolescent|units/lbk/person"
+		},
+		{
+			"Template": "woikos/role_unarmed|woikos/sex_male|woikos/stage_adolescent|units/lbk/person"
 		},
 		{
 			"Template": "gaia/woikos/cattle",

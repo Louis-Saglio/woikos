@@ -27,6 +27,7 @@ const WOIKOS_AUTOPILOT = {
 	"campDistance": 70,
 	"farmersPerField": 4,
 	"buildersPerFoundation": 4,
+	"buildersPerRepair": 2,
 	// Gather rate of a farmer, food per second, before skill and fertility,
 	// and the share of it that reaches the stores (walking, carrying).
 	"farmRate": 4.5,
@@ -34,9 +35,13 @@ const WOIKOS_AUTOPILOT = {
 	// Farmers aim at a multiple of what the village eats, set by the years of
 	// food in store: [years in store, multiple], first match.
 	"foodMargins": [[0.5, 1.3], [1, 1.1], [2, 0.9], [Infinity, 0.6]],
+	// Stone kept for tools: at least minStone, stonePerWorker per worker.
 	"minStone": 60,
-	// Most people sent to one material at once.
-	"maxPerMaterial": 3,
+	"stonePerWorker": 3,
+	// Most people sent to one material at once: at least minPerMaterial, more
+	// in a large village (one per workersPerMaterial workers).
+	"minPerMaterial": 3,
+	"workersPerMaterial": 8,
 	"searchRange": 450,
 	"livestockRange": 30,
 	// Reserve kept for the next fields, on top of the longhouse cost.
@@ -123,8 +128,10 @@ Trigger.prototype.WoikosAutopilotSurvey = function(player, state)
 			village.homes.push(entity);
 			if (Engine.QueryInterface(entity, IID_Identity).HasClass("Longhouse"))
 				village.longhouses.push(entity);
+			// Longhouses are worth repairing; the founders' camp is left to rot.
 			const cmpHealth = Engine.QueryInterface(entity, IID_Health);
-			if (cmpHealth && cmpHealth.GetHitpoints() < 0.75 * cmpHealth.GetMaxHitpoints())
+			if (Engine.QueryInterface(entity, IID_Identity).HasClass("Longhouse") &&
+				cmpHealth && cmpHealth.GetHitpoints() < 0.75 * cmpHealth.GetMaxHitpoints())
 				village.damaged.push(entity);
 			const house = cmpHouse.GetState();
 			if (house.age > house.lifespan - WOIKOS_AUTOPILOT.rotWarningYears)
@@ -248,8 +255,9 @@ Trigger.prototype.WoikosAutopilotFindSpot = function(player, template, centre, m
 
 /**
  * How many people each job needs, in order of priority:
- *   1. builders on foundations and on damaged houses;
- *   2. farmers enough to eat (more while the stores are low);
+ *   1. farmers enough to eat (more while the stores are low);
+ *   2. builders on foundations, then on the one damaged longhouse whose
+ *      repair the stores can pay for (a repair without materials waits);
  *   3. materials towards stock targets: the next longhouse plus the repairs
  *      to come, wood for fields, stone for tools; the most lacking first;
  *   4. whoever is left gathers food or stockpiles timber.
@@ -258,26 +266,53 @@ Trigger.prototype.WoikosAutopilotFindSpot = function(player, template, centre, m
 Trigger.prototype.WoikosAutopilotWantedJobs = function(village)
 {
 	const wanted = [];
-	for (const foundation of village.foundations)
-		wanted.push({ "job": "build:" + foundation, "count": WOIKOS_AUTOPILOT.buildersPerFoundation });
-	for (const house of village.damaged)
-		wanted.push({ "job": "build:" + house, "count": 2 });
-
 	const need = village.state.foodNeed;
 	const food = village.resources.food;
 	const fieldSlots = village.fields.length * WOIKOS_AUTOPILOT.farmersPerField;
 	wanted.push({ "job": "farm", "count": Math.min(fieldSlots, this.WoikosAutopilotFarmersNeeded(village)) });
+
+	for (const foundation of village.foundations)
+		wanted.push({ "job": "build:" + foundation, "count": WOIKOS_AUTOPILOT.buildersPerFoundation });
+	const repair = this.WoikosAutopilotRepairToDo(village);
+	if (repair !== undefined)
+		wanted.push({ "job": "build:" + repair, "count": WOIKOS_AUTOPILOT.buildersPerRepair });
 
 	const targets = this.WoikosAutopilotStockTargets(village);
 	const lacking = Object.keys(targets)
 		.map(type => ({ "type": type, "share": Math.max(0, 1 - village.resources[type] / targets[type]) }))
 		.filter(entry => entry.share > 0)
 		.sort((a, b) => b.share - a.share);
+	const perMaterial = Math.max(WOIKOS_AUTOPILOT.minPerMaterial,
+		Math.round(village.workers.length / WOIKOS_AUTOPILOT.workersPerMaterial));
 	for (const entry of lacking)
-		wanted.push({ "job": entry.type, "count": Math.max(1, Math.round(WOIKOS_AUTOPILOT.maxPerMaterial * entry.share)) });
+		wanted.push({ "job": entry.type, "count": Math.max(1, Math.round(perMaterial * entry.share)) });
 
 	wanted.push({ "job": food < need ? "food" : "timber", "count": Infinity });
 	return wanted;
+};
+
+/**
+ * The most damaged longhouse whose repair the stores can pay for, if any.
+ */
+Trigger.prototype.WoikosAutopilotRepairToDo = function(village)
+{
+	const repairShare = WoikosData("buildings").RepairCostShare;
+	let best;
+	let bestDamage = 0;
+	for (const house of village.damaged)
+	{
+		const cmpHealth = Engine.QueryInterface(house, IID_Health);
+		const damage = 1 - cmpHealth.GetHitpoints() / cmpHealth.GetMaxHitpoints();
+		const costs = Engine.QueryInterface(house, IID_Cost).GetResourceCosts();
+		const affordable = Object.keys(costs).every(type =>
+			village.resources[type] >= costs[type] * repairShare * damage);
+		if (affordable && damage > bestDamage)
+		{
+			best = house;
+			bestDamage = damage;
+		}
+	}
+	return best;
 };
 
 /**
@@ -297,7 +332,7 @@ Trigger.prototype.WoikosAutopilotStockTargets = function(village)
 	for (const type of ["timber", "clay", "wood"])
 		targets[type] = +(houseCost[type] ?? 0) * (1 + repairs * repairShare);
 	targets.wood += WOIKOS_AUTOPILOT.woodReserve;
-	targets.stone = WOIKOS_AUTOPILOT.minStone;
+	targets.stone = Math.max(WOIKOS_AUTOPILOT.minStone, WOIKOS_AUTOPILOT.stonePerWorker * village.workers.length);
 	return targets;
 };
 

@@ -561,9 +561,14 @@ them can be revisited. Sources for the numbers are in
 
 ### People
 
-- **About five founders**: two women, two men and an adolescent girl, with
-  three cattle and two sheep, 300 food, 80 stone, a little wood.
-- **The founders' camp**: hide shelters that house one household and receive
+- **Seven founders**: three women, two men, an adolescent girl and boy (a
+  household and a half), with three cattle and two sheep, 350 food, 80 stone,
+  a little wood. Reason: with five founders (two women) the autopilot's
+  villages stagnated at five to eight people for decades and often died out:
+  births hang on so few women that chance decides everything. The research
+  brief's sustained growth of about 1.5 % a year still needs ten generations
+  to reach a large village.
+- **The founders' camp**: hide shelters that house ten people and receive
   resources, and rot after about fifteen years. Reason: without any building
   the founders had nowhere to drop resources, and a longhouse costs too much
   to be the first building; the camp also sets an early goal (build a
@@ -579,13 +584,18 @@ them can be revisited. Sources for the numbers are in
 - **Adolescence starts at 10**: children help from then on (LBK children's
   graves already carry tools around that age), which also lets a young
   village recover from a bad decade.
-- **Births**: a fertile woman (16-40) gives birth with probability 1/2.5 a
-  year (farmers' interval, research: 2.7), scaled down when last year's food
-  ratio was short, and only while the village has room in houses with water.
-- **Deaths**: yearly mortality by age band (15 % in the first year, 1 % for
-  adults, 2 % past 45) plus old age, drawn when someone becomes an elder (at
-  45) and announced two years ahead. Calibrated loosely on Gurven & Kaplan's
-  forager-horticulturalist tables.
+- **Births**: a fertile woman (16-40) gives birth with probability 1/3.2 a
+  year (a completed fertility of about 7.5, Galeta & Bruzek's estimate for
+  the LBK), scaled down when last year's food ratio was short, and only
+  while the village has room in houses with water.
+- **Deaths**: yearly mortality by age band from the research brief's life
+  table (24 % in the first year, 4 % a year to 5, about 1.2 % to 16, 1.6-1.9 %
+  for adults, 3.8 % past 45) plus old age, drawn when someone becomes an
+  elder (at 45) and announced two years ahead. Together they give a growth
+  of about 2 % a year in good times. Reason: with lower mortality and a birth
+  every 2.5 years the autopilot's villages grew 4-5 % a year (7 to 230 people
+  in 80 years), far beyond the 1-2 % measured on LBK cemeteries.
+
 - **Famine** kills in a fixed order when the year's food ratio falls under
   75 %: youngest children, then elders, then the others. Work output is never
   reduced by hunger, as the design asks.

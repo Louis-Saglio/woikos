@@ -21,36 +21,36 @@
 	"Fertility": {
 		"MinAge": 16,
 		"MaxAge": 40,
-		"BirthInterval": 2.5,
+		"BirthInterval": 3.2,
 		"MinFoodRatio": 0.5,
 		"_doc": "A fertile woman gives birth with probability 1/BirthInterval a year, scaled down linearly when the last year's food ratio (eaten/needed) falls from 1 to MinFoodRatio, and only while the village has room in houses with water."
 	},
 	"Mortality": {
-		"_doc": "Yearly probability of death by age band (disease, accidents). Elders also die of old age at an age drawn when they become elders.",
+		"_doc": "Yearly probability of death by age band (disease, accidents), from the research brief's composite life table (docs/RESEARCH.md §1.4: 760 of 1000 newborns reach 1, 570 reach 15, 340 reach 45). Elders also die of old age at an age drawn when they become elders.",
 		"ByAge": [
 			{
 				"MaxAge": 1,
-				"Rate": 0.15
+				"Rate": 0.24
 			},
 			{
 				"MaxAge": 5,
-				"Rate": 0.05
-			},
-			{
-				"MaxAge": 12,
-				"Rate": 0.02
+				"Rate": 0.042
 			},
 			{
 				"MaxAge": 16,
-				"Rate": 0.01
+				"Rate": 0.012
+			},
+			{
+				"MaxAge": 30,
+				"Rate": 0.016
 			},
 			{
 				"MaxAge": 45,
-				"Rate": 0.01
+				"Rate": 0.019
 			},
 			{
 				"MaxAge": 200,
-				"Rate": 0.02
+				"Rate": 0.038
 			}
 		],
 		"OldAge": {
@@ -78,7 +78,7 @@
 	},
 	"StartingResources": {
 		"_doc": "What the founders carry when they arrive: seed grain and provisions, a few flint blades. Replaces the game setup's starting resources.",
-		"food": 300,
+		"food": 350,
 		"wood": 40,
 		"timber": 0,
 		"stone": 80,

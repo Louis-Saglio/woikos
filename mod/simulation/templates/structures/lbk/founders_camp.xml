@@ -64,7 +64,7 @@
     <FoundationActor>structures/fndn_3x3.xml</FoundationActor>
   </VisualActor>
   <WoikosHouse>
-    <Room>6</Room>
+    <Room>10</Room>
     <WaterRange>250</WaterRange>
     <Lifespan>15</Lifespan>
     <DecayPerYear>0.2</DecayPerYear>
