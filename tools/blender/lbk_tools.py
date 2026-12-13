@@ -32,14 +32,15 @@ import math
 import os
 import sys
 
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import numpy as np  # noqa: E402
+import numpy as np
+from woikos_art import materials
+from woikos_art.geometry import MeshBuilder
+from woikos_art.model import PropSet, main
+from woikos_art.texture import Atlas
 
-from woikos_art import materials  # noqa: E402
-from woikos_art.geometry import MeshBuilder  # noqa: E402
-from woikos_art.model import PropSet, main  # noqa: E402
-from woikos_art.texture import Atlas  # noqa: E402
 
 UNITS_PER_METRE = 3.85 / 1.72
 
@@ -69,7 +70,9 @@ def paint(atlas: Atlas) -> None:
         atlas.paint(name, painted, wrap_x=True, wrap_y=True)
 
 
-def lashing(b: MeshBuilder, atlas: Atlas, centre, axis: str, radius: float, turns: int, spacing: float, thickness: float = 0.006) -> None:
+def lashing(
+    b: MeshBuilder, atlas: Atlas, centre, axis: str, radius: float, turns: int, spacing: float, thickness: float = 0.006
+) -> None:
     """Rings of cord around a part: `axis` is the direction the part runs in ('x' or 'z')."""
     cord = atlas.uv("cord")
     cx, cy, cz = centre
@@ -86,7 +89,9 @@ def lashing(b: MeshBuilder, atlas: Atlas, centre, axis: str, radius: float, turn
 
 
 def haft(b: MeshBuilder, atlas: Atlas, path, radii, seed: int = 1, region: str = "wood") -> None:
-    b.tube(path, radii, 8, atlas.uv(region), up=(0, 1, 0), cap=atlas.uv(region, 0.2, 0.2, 0.8, 0.8), wobble=0.06, seed=seed)
+    b.tube(
+        path, radii, 8, atlas.uv(region), up=(0, 1, 0), cap=atlas.uv(region, 0.2, 0.2, 0.8, 0.8), wobble=0.06, seed=seed
+    )
 
 
 def adze(atlas: Atlas, length: float = 0.62, thick: float = 0.016) -> MeshBuilder:
@@ -95,13 +100,34 @@ def adze(atlas: Atlas, length: float = 0.62, thick: float = 0.016) -> MeshBuilde
     the edge a line along Y."""
     b = MeshBuilder()
     knee_z = length
-    path = [(0, 0, -0.04), (0, 0, 0.12), (0.004, 0, 0.30), (0.012, 0, length - 0.16), (0.03, 0, length - 0.07), (0.07, 0, knee_z - 0.015), (0.15, 0, knee_z)]
+    path = [
+        (0, 0, -0.04),
+        (0, 0, 0.12),
+        (0.004, 0, 0.30),
+        (0.012, 0, length - 0.16),
+        (0.03, 0, length - 0.07),
+        (0.07, 0, knee_z - 0.015),
+        (0.15, 0, knee_z),
+    ]
     radii = [thick * 0.9, thick, thick * 1.0, thick * 1.05, thick * 1.25, thick * 1.3, thick * 1.1]
     haft(b, atlas, path, radii, seed=3)
     # The blade: 22 cm long, 4.4 cm wide, an arched back and a flat sole; the edge end tapers.
     z0 = knee_z + thick * 1.1
-    blade = [(0.02, 0, z0 + 0.004), (0.08, 0, z0 + 0.01), (0.15, 0, z0 + 0.014), (0.22, 0, z0 + 0.008), (0.265, 0, z0 - 0.004)]
-    b.tube(blade, [(0.018, 0.012), (0.021, 0.015), (0.022, 0.016), (0.02, 0.012), (0.016, 0.003)], 8, atlas.uv("stone"), up=(0, 0, 1), cap=atlas.uv("stone", 0.2, 0.2, 0.8, 0.8))
+    blade = [
+        (0.02, 0, z0 + 0.004),
+        (0.08, 0, z0 + 0.01),
+        (0.15, 0, z0 + 0.014),
+        (0.22, 0, z0 + 0.008),
+        (0.265, 0, z0 - 0.004),
+    ]
+    b.tube(
+        blade,
+        [(0.018, 0.012), (0.021, 0.015), (0.022, 0.016), (0.02, 0.012), (0.016, 0.003)],
+        8,
+        atlas.uv("stone"),
+        up=(0, 0, 1),
+        cap=atlas.uv("stone", 0.2, 0.2, 0.8, 0.8),
+    )
     lashing(b, atlas, (0.07, 0, z0 - 0.004), "x", 0.036, 3, 0.022)
     return b
 
@@ -114,12 +140,34 @@ def axe(atlas: Atlas) -> MeshBuilder:
     """Stone axe: straight haft, a knob of wood at its head, the polished celt through it, edge to +X."""
     b = MeshBuilder()
     top = 0.64
-    haft(b, atlas, [(0, 0, -0.04), (0, 0, 0.2), (0.004, 0, 0.45), (0, 0, top - 0.08)], [0.017, 0.017, 0.018, 0.022], seed=4)
+    haft(
+        b,
+        atlas,
+        [(0, 0, -0.04), (0, 0, 0.2), (0.004, 0, 0.45), (0, 0, top - 0.08)],
+        [0.017, 0.017, 0.018, 0.022],
+        seed=4,
+    )
     # Head: a thick knob of wood the celt is set in (a socket in the real thing).
-    b.tube([(0, 0, top - 0.12), (0, 0, top - 0.04), (0, 0, top + 0.02)], [0.03, 0.036, 0.026], 8, atlas.uv("wood", 0, 0, 1, 0.6), up=(0, 1, 0), cap=atlas.uv("wood", 0.2, 0.2, 0.8, 0.8), wobble=0.05, seed=5)
+    b.tube(
+        [(0, 0, top - 0.12), (0, 0, top - 0.04), (0, 0, top + 0.02)],
+        [0.03, 0.036, 0.026],
+        8,
+        atlas.uv("wood", 0, 0, 1, 0.6),
+        up=(0, 1, 0),
+        cap=atlas.uv("wood", 0.2, 0.2, 0.8, 0.8),
+        wobble=0.05,
+        seed=5,
+    )
     zc = top - 0.045
     celt = [(-0.01, 0, zc), (0.06, 0, zc), (0.14, 0, zc), (0.19, 0, zc)]
-    b.tube(celt, [(0.024, 0.016), (0.027, 0.017), (0.034, 0.013), (0.042, 0.002)], 8, atlas.uv("stone"), up=(0, 1, 0), cap=atlas.uv("stone", 0.2, 0.2, 0.8, 0.8))
+    b.tube(
+        celt,
+        [(0.024, 0.016), (0.027, 0.017), (0.034, 0.013), (0.042, 0.002)],
+        8,
+        atlas.uv("stone"),
+        up=(0, 1, 0),
+        cap=atlas.uv("stone", 0.2, 0.2, 0.8, 0.8),
+    )
     lashing(b, atlas, (0, 0, top - 0.07), "z", 0.036, 2, 0.026)
     return b
 
@@ -129,7 +177,14 @@ def knife(atlas: Atlas) -> MeshBuilder:
     b = MeshBuilder()
     haft(b, atlas, [(0, 0, -0.06), (0, 0, 0.0), (0, 0, 0.06)], [0.011, 0.012, 0.013], seed=6)
     blade = [(0, 0, 0.05), (0, 0, 0.10), (0, 0, 0.16), (0, 0, 0.21), (0, 0, 0.24)]
-    b.tube(blade, [(0.009, 0.003), (0.015, 0.004), (0.017, 0.0045), (0.012, 0.003), (0.002, 0.001)], 6, atlas.uv("flint"), up=(0, 1, 0), cap=atlas.uv("flint", 0.2, 0.2, 0.8, 0.8))
+    b.tube(
+        blade,
+        [(0.009, 0.003), (0.015, 0.004), (0.017, 0.0045), (0.012, 0.003), (0.002, 0.001)],
+        6,
+        atlas.uv("flint"),
+        up=(0, 1, 0),
+        cap=atlas.uv("flint", 0.2, 0.2, 0.8, 0.8),
+    )
     lashing(b, atlas, (0, 0, 0.055), "z", 0.016, 2, 0.012, thickness=0.004)
     return b
 
@@ -138,9 +193,27 @@ def pick(atlas: Atlas) -> MeshBuilder:
     """Red-deer antler pick: the beam is the handle, the brow tine bent forward does the digging."""
     b = MeshBuilder()
     beam = [(0, 0, -0.08), (0.004, 0, 0.1), (0.002, 0, 0.28), (0, 0, 0.4), (0.02, 0, 0.5), (0.06, 0, 0.55)]
-    b.tube(beam, [0.021, 0.022, 0.02, 0.019, 0.016, 0.01], 7, atlas.uv("antler"), up=(0, 1, 0), cap=atlas.uv("antler", 0.2, 0.2, 0.8, 0.8), wobble=0.12, seed=7)
+    b.tube(
+        beam,
+        [0.021, 0.022, 0.02, 0.019, 0.016, 0.01],
+        7,
+        atlas.uv("antler"),
+        up=(0, 1, 0),
+        cap=atlas.uv("antler", 0.2, 0.2, 0.8, 0.8),
+        wobble=0.12,
+        seed=7,
+    )
     tine = [(0.0, 0, 0.36), (0.06, 0, 0.4), (0.12, 0, 0.38), (0.17, 0, 0.31)]
-    b.tube(tine, [0.017, 0.014, 0.01, 0.003], 6, atlas.uv("antler"), up=(0, 1, 0), cap=atlas.uv("antler", 0.2, 0.2, 0.8, 0.8), wobble=0.1, seed=8)
+    b.tube(
+        tine,
+        [0.017, 0.014, 0.01, 0.003],
+        6,
+        atlas.uv("antler"),
+        up=(0, 1, 0),
+        cap=atlas.uv("antler", 0.2, 0.2, 0.8, 0.8),
+        wobble=0.1,
+        seed=8,
+    )
     # The crown end, cut and ground flat, is the hammer.
     lashing(b, atlas, (0, 0, 0.02), "z", 0.024, 2, 0.04, thickness=0.005)
     return b
@@ -158,16 +231,33 @@ def bow(atlas: Atlas) -> MeshBuilder:
     radii = []
     for z in zs:
         t = abs(z) / half
-        width = 0.0125 + 0.0105 * (1 - t**2) ** 0.7 if t < 0.12 else 0.0145 * (1 - 0.65 * ((t - 0.12) / 0.88) ** 1.5) + 0.002
+        width = (
+            0.0125 + 0.0105 * (1 - t**2) ** 0.7
+            if t < 0.12
+            else 0.0145 * (1 - 0.65 * ((t - 0.12) / 0.88) ** 1.5) + 0.002
+        )
         thick = 0.0105 * (1 - 0.55 * t**2) + 0.002
         radii.append((width, thick))
     b.tube(path, radii, 8, atlas.uv("elm"), up=(0, 1, 0), cap=atlas.uv("elm", 0.2, 0.2, 0.8, 0.8), seed=9)
     # Leather-wrapped grip.
     grip_z = np.linspace(-0.07, 0.07, 5)
-    b.tube([(0.0, drift * z * z, z) for z in grip_z], [(0.021, 0.0155)] * 5, 8, atlas.uv("leather"), up=(0, 1, 0), cap=atlas.uv("leather", 0.2, 0.2, 0.8, 0.8))
+    b.tube(
+        [(0.0, drift * z * z, z) for z in grip_z],
+        [(0.021, 0.0155)] * 5,
+        8,
+        atlas.uv("leather"),
+        up=(0, 1, 0),
+        cap=atlas.uv("leather", 0.2, 0.2, 0.8, 0.8),
+    )
     # The string: tip to tip, slightly slack.
     tip_y = drift * half * half
-    b.tube([(0, tip_y, -half), (0, tip_y - 0.004, 0), (0, tip_y, half)], [0.0025] * 3, 4, atlas.uv("cord"), cap=atlas.uv("cord", 0.2, 0.2, 0.8, 0.8))
+    b.tube(
+        [(0, tip_y, -half), (0, tip_y - 0.004, 0), (0, tip_y, half)],
+        [0.0025] * 3,
+        4,
+        atlas.uv("cord"),
+        cap=atlas.uv("cord", 0.2, 0.2, 0.8, 0.8),
+    )
     return b
 
 
@@ -178,9 +268,24 @@ def quiver_back(atlas: Atlas) -> MeshBuilder:
     bottom, top = np.array([-0.07, -0.20, 0.07]), np.array([0.09, 0.16, 0.07])
     axis = (top - bottom) / np.linalg.norm(top - bottom)
     body = [bottom + (top - bottom) * t for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
-    b.tube(body, [0.032, 0.05, 0.056, 0.056, 0.058], 10, atlas.uv("leather"), up=(0, 0, 1), cap=atlas.uv("leather", 0.2, 0.2, 0.8, 0.8), wobble=0.03, seed=10)
+    b.tube(
+        body,
+        [0.032, 0.05, 0.056, 0.056, 0.058],
+        10,
+        atlas.uv("leather"),
+        up=(0, 0, 1),
+        cap=atlas.uv("leather", 0.2, 0.2, 0.8, 0.8),
+        wobble=0.03,
+        seed=10,
+    )
     # A pale band of bark round the mouth, and a cord belt.
-    b.tube([bottom + (top - bottom) * 0.86, bottom + (top - bottom) * 0.97], [0.061, 0.061], 10, atlas.uv("antler", 0, 0, 1, 0.5), up=(0, 0, 1))
+    b.tube(
+        [bottom + (top - bottom) * 0.86, bottom + (top - bottom) * 0.97],
+        [0.061, 0.061],
+        10,
+        atlas.uv("antler", 0, 0, 1, 0.5),
+        up=(0, 0, 1),
+    )
     side = np.cross(axis, [0, 0, 1])
     rng = np.random.RandomState(17)
     for k in range(7):
@@ -189,7 +294,9 @@ def quiver_back(atlas: Atlas) -> MeshBuilder:
         spread = side * (0.02 * math.cos(a) + rng.uniform(-0.01, 0.01)) + np.array([0, 0, 1]) * (0.02 * math.sin(a))
         tip = base + axis * (0.16 + 0.03 * rng.uniform()) + spread
         shaft_start = base - axis * 0.06
-        b.tube([shaft_start, tip], [0.0045, 0.0045], 4, atlas.uv("wood"), cap=atlas.uv("wood", 0.2, 0.2, 0.8, 0.8), seed=k)
+        b.tube(
+            [shaft_start, tip], [0.0045, 0.0045], 4, atlas.uv("wood"), cap=atlas.uv("wood", 0.2, 0.2, 0.8, 0.8), seed=k
+        )
         # Two small feather vanes at the nock end that sticks out of the quiver, flint tip as a dark point.
         for sign in (-1, 1):
             n_dir = np.cross(axis, spread / (np.linalg.norm(spread) + 1e-9))

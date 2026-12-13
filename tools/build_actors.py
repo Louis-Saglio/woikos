@@ -26,9 +26,10 @@ How the vanilla animation machinery is reused (see docs/ART.md):
 - Variants that do not hold a tool (death, capture, fruit and praise) are vanilla's.
 """
 
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Mapping
 from xml.sax.saxutils import quoteattr
+
 
 REPO = Path(__file__).resolve().parent.parent
 ART = REPO / "mod/art"
@@ -58,10 +59,18 @@ def props(held: dict[str, str]) -> str:
     return "<props>\n    " + "\n    ".join(lines) + "\n  </props>"
 
 
-def animation(file: str, name: str, speed: int = 100, event: float | None = None, id: str | None = None) -> str:
+def animation(
+    file: str,
+    name: str,
+    speed: int = 100,
+    event: float | None = None,
+    id: str | None = None,
+    sound: float | None = None,
+) -> str:
     attrs = f"file={quoteattr(file)} name={quoteattr(name)} speed={quoteattr(str(speed))}"
     attrs += f" event={quoteattr(str(event))}" if event is not None else ""
     attrs += f" id={quoteattr(id)}" if id else ""
+    attrs += f" sound={quoteattr(str(sound))}" if sound is not None else ""
     return f"<animation {attrs}/>"
 
 
@@ -81,17 +90,61 @@ def write_variants() -> None:
     axe, hoe, pick, knife, adze = (TOOL.format(n) for n in ("axe", "hoe", "pick", "knife", "adze"))
     walk = lambda file, speed=20: [animation(file, "Walk", speed), animation(file, "Run", speed)]  # noqa: E731
     tool_variants = {
-        "approach_tree": ("approach_tree", [animation("biped/gatherer/idle_axe_01.dae", "Idle", 20), *walk("biped/gatherer/walk_axe.dae")], {"weapon_L": axe}),
-        "approach_grain": ("approach_grain", [animation("biped/gatherer/idle_hoe_01.dae", "Idle", 20), *walk("biped/gatherer/walk_hoe.dae")], {"weapon_R": hoe}),
-        "approach_rock": ("approach_rock", [animation("biped/gatherer/idle_axe_01.dae", "Idle", 20), *walk("biped/gatherer/walk_pickaxe.dae")], {"weapon_R": pick}),
-        "approach_pit": ("approach_pit", [animation("biped/gatherer/idle_axe_01.dae", "Idle", 20), *walk("biped/gatherer/walk_pickaxe.dae")], {"weapon_R": pick}),
-        "approach_meat": ("approach_meat", [animation("biped/citizen/idle_relax_m_a.dae", "Idle", 20), *walk("biped/citizen/walk_relax_m.dae")], {"weapon_R": knife}),
-        "gather_tree": ("gather_tree", [animation("biped/gatherer/gather_wood.dae", "gather_tree", 100, event=0.5)], {"weapon_L": axe}),
-        "gather_grain": ("gather_grain", [animation("biped/gatherer/farming.dae", "gather_grain", 100, event=0.5)], {"weapon_R": hoe}),
-        "gather_rock": ("gather_rock", [animation("biped/gatherer/gather_mine.dae", "gather_rock", 120, event=0.4)], {"weapon_R": pick}),
-        "gather_pit": ("gather_pit", [animation("biped/gatherer/gather_mine.dae", "gather_pit", 110, event=0.4)], {"weapon_R": pick}),
-        "gather_meat": ("gather_meat", [animation("biped/gatherer/gather_meat.dae", "gather_meat", 100)], {"weapon_R": knife}),
-        "attack_slaughter": ("attack_slaughter", [animation("biped/gatherer/slaughter.dae", "attack_slaughter", 100, event=0.5)], {"weapon_R": knife}),
+        "approach_tree": (
+            "approach_tree",
+            [animation("biped/gatherer/idle_axe_01.dae", "Idle", 20), *walk("biped/gatherer/walk_axe.dae")],
+            {"weapon_L": axe},
+        ),
+        "approach_grain": (
+            "approach_grain",
+            [animation("biped/gatherer/idle_hoe_01.dae", "Idle", 20), *walk("biped/gatherer/walk_hoe.dae")],
+            {"weapon_R": hoe},
+        ),
+        "approach_rock": (
+            "approach_rock",
+            [animation("biped/gatherer/idle_axe_01.dae", "Idle", 20), *walk("biped/gatherer/walk_pickaxe.dae")],
+            {"weapon_R": pick},
+        ),
+        "approach_pit": (
+            "approach_pit",
+            [animation("biped/gatherer/idle_axe_01.dae", "Idle", 20), *walk("biped/gatherer/walk_pickaxe.dae")],
+            {"weapon_R": pick},
+        ),
+        "approach_meat": (
+            "approach_meat",
+            [animation("biped/citizen/idle_relax_m_a.dae", "Idle", 20), *walk("biped/citizen/walk_relax_m.dae")],
+            {"weapon_R": knife},
+        ),
+        "gather_tree": (
+            "gather_tree",
+            [animation("biped/gatherer/gather_wood.dae", "gather_tree", 120, event=0.25)],
+            {"weapon_L": axe},
+        ),
+        "gather_grain": (
+            "gather_grain",
+            [animation("biped/gatherer/farming.dae", "gather_grain", 100)],
+            {"weapon_R": hoe},
+        ),
+        "gather_rock": (
+            "gather_rock",
+            [animation("biped/gatherer/gather_mine.dae", "gather_rock", 120, event=0.4)],
+            {"weapon_R": pick},
+        ),
+        "gather_pit": (
+            "gather_pit",
+            [animation("biped/gatherer/gather_mine.dae", "gather_pit", 110, event=0.4)],
+            {"weapon_R": pick},
+        ),
+        "gather_meat": (
+            "gather_meat",
+            [animation("biped/gatherer/gather_meat.dae", "gather_meat", 100, sound=0.0)],
+            {"weapon_R": knife},
+        ),
+        "attack_slaughter": (
+            "attack_slaughter",
+            [animation("biped/gatherer/slaughter.dae", "attack_slaughter", 100, event=0.5)],
+            {"weapon_R": knife},
+        ),
     }
     for stem, (name, animations, held) in tool_variants.items():
         xml_file(VARIANTS / f"{stem}.xml", variant(name, animations, held))
@@ -103,7 +156,10 @@ def write_variants() -> None:
         animation("biped/infantry/axe/attack_melee_shield_01.dae", "attack_melee", 170, 0.5, "attack3"),
         animation("biped/infantry/axe/attack_melee_shieldarm_01.dae", "attack_melee", 150, 0.5, "attack4"),
     ]
-    stabs = [animation(f"biped/infantry/knife/attack_melee_knife_{c}.dae", "attack_melee", 100, 0.5, f"attack{i + 1}") for i, c in enumerate("abc")]
+    stabs = [
+        animation(f"biped/infantry/knife/attack_melee_knife_{c}.dae", "attack_melee", 100, 0.5, f"attack{i + 1}")
+        for i, c in enumerate("abc")
+    ]
     xml_file(VARIANTS / "attack_melee_axe.xml", variant("attack_melee", swings, {"weapon_R": axe}))
     xml_file(VARIANTS / "attack_melee_adze.xml", variant("attack_melee", swings, {"weapon_R": adze}))
     xml_file(VARIANTS / "attack_melee_knife.xml", variant("attack_melee", stabs, {"weapon_R": knife}))
@@ -127,7 +183,11 @@ def write_variants() -> None:
             xml_file(VARIANTS / f"carry_{name}_{sex}.xml", variant(f"carry_{name}", animations, {point: shuttle}))
     # Meat: two shuttles for men, one for women (as vanilla does).
     for sex, letter, shuttles in (
-        ("male", "m", {"weapon_R": "props/units/shuttle_meat_male_R.xml", "weapon_L": "props/units/shuttle_meat_male_L.xml"}),
+        (
+            "male",
+            "m",
+            {"weapon_R": "props/units/shuttle_meat_male_R.xml", "weapon_L": "props/units/shuttle_meat_male_L.xml"},
+        ),
         ("female", "f", {"weapon_R": "props/units/shuttle_meat_female.xml"}),
     ):
         animations = [
@@ -140,28 +200,73 @@ def write_variants() -> None:
 
 # --------------------------------------------------------------------------- heads
 
-HAIR = [("hair-black", 2, "52 42 30"), ("hair-dark brown", 4, "75 61 38"), ("hair-brown", 3, "99 82 53"), ("hair-medium brown", 1, "138 110 61")]
+HAIR = [
+    ("hair-black", 2, "52 42 30"),
+    ("hair-dark brown", 4, "75 61 38"),
+    ("hair-brown", 3, "99 82 53"),
+    ("hair-medium brown", 1, "138 110 61"),
+]
 MALE_FACES = ["celt_a", "celt_b", "celt_c", "celt_d", "celt_g", "celt_j"]
 FEMALE_FACES = [("Face-01", "celt_fem_b"), ("Face-02", "celt_fem_boudicca_1"), ("Face-03", "celt_fem_c")]
 
 
+NORMAL_SPEC = (
+    "      <textures>\n"
+    '        <texture file="default_norm.png" name="normTex"/>\n'
+    '        <texture file="null_black.dds" name="specTex"/>\n'
+    "      </textures>\n"
+)
+
+
+def texture_variant(name: str, texture: str, frequency: int = 1) -> str:
+    """A variant that only sets the base texture."""
+    return (
+        f'    <variant frequency="{frequency}" name="{name}">\n'
+        "      <textures>\n"
+        f'        <texture file="{texture}" name="baseTex"/>\n'
+        "      </textures>\n"
+        "    </variant>\n"
+    )
+
+
+def skin_group(stem: str) -> str:
+    """The three skins `skeletal/woikos/<stem>_0N.png` as one group of variants."""
+    rows = "".join(texture_variant(f"{stem}_0{n}", f"skeletal/woikos/{stem}_0{n}.png") for n in (1, 2, 3))
+    return f"  <group>\n{rows}  </group>\n"
+
+
+def person_actor(mesh: str, body_props: list[str], skins: str, movement: list[str], actions: list[str]) -> str:
+    """An actor of a person: body (mesh, head and held props), skins, movement variants, action variants."""
+    props_xml = "\n        ".join(body_props)
+    return (
+        '<actor version="1">\n  <castshadow/>\n'
+        f"  <group>\n    <variant>\n      <mesh>{mesh}</mesh>\n      <props>\n        {props_xml}\n      </props>\n"
+        f"{NORMAL_SPEC}    </variant>\n  </group>\n"
+        f"{skin_group(skins)}"
+        "  <group>\n" + "\n".join(movement) + "\n  </group>\n"
+        "  <group>\n" + "\n".join(actions) + "\n  </group>\n"
+        "  <material>player_trans_norm_spec.xml</material>\n</actor>\n"
+    )
+
+
 def hair_group() -> str:
-    rows = "".join(f'    <variant frequency="{freq}" name="{name}">\n      <color>{rgb}</color>\n    </variant>\n' for name, freq, rgb in HAIR)
+    rows = "".join(
+        f'    <variant frequency="{freq}" name="{name}">\n      <color>{rgb}</color>\n    </variant>\n'
+        for name, freq, rgb in HAIR
+    )
     return f"  <group>\n{rows}  </group>\n"
 
 
 def head_actor(meshes: list[tuple[str, str]], faces: list[tuple[str, str]]) -> str:
     """A head: hair mesh variants x face textures x hair colours. Vanilla's heads and faces; dark Neolithic hair."""
-    mesh_rows = "".join(f'    <variant frequency="1" name="{n}">\n      <mesh>{m}</mesh>\n    </variant>\n' for n, m in meshes)
-    face_rows = "".join(
-        f'    <variant frequency="1" name="{n}">\n      <textures>\n        <texture file="props/head/{t}.dds" name="baseTex"/>\n      </textures>\n    </variant>\n'
-        for n, t in faces
+    mesh_rows = "".join(
+        f'    <variant frequency="1" name="{n}">\n      <mesh>{m}</mesh>\n    </variant>\n' for n, m in meshes
     )
+    face_rows = "".join(texture_variant(n, f"props/head/{t}.dds") for n, t in faces)
     return (
         '<actor version="1">\n  <castshadow/>\n'
         f"  <group>\n{mesh_rows}  </group>\n  <group>\n{face_rows}  </group>\n{hair_group()}"
-        '  <group>\n    <variant>\n      <textures>\n        <texture file="default_norm.png" name="normTex"/>\n'
-        '        <texture file="null_black.dds" name="specTex"/>\n      </textures>\n    </variant>\n  </group>\n'
+        f"  <group>\n    <variant>\n{NORMAL_SPEC}    </variant>\n  </group>\n"
         "  <material>objectcolor_norm_spec.xml</material>\n</actor>\n"
     )
 
@@ -170,10 +275,22 @@ def write_heads() -> None:
     male_faces = [(f"face-{c[-1]}", c) for c in MALE_FACES]
     heads = ART / "actors/props/units/heads/woikos"
     xml_file(heads / "farmer_male.xml", head_actor([("hair-long", "props/new/head_longhair.dae")], male_faces))
-    xml_file(heads / "forager_male.xml", head_actor([("beard", "props/new/head_beard_small.dae"), ("hair-long", "props/new/head_longhair.dae")], male_faces))
+    xml_file(
+        heads / "forager_male.xml",
+        head_actor(
+            [("beard", "props/new/head_beard_small.dae"), ("hair-long", "props/new/head_longhair.dae")], male_faces
+        ),
+    )
     xml_file(
         heads / "female.xml",
-        head_actor([("Hair-Bun", "props/new/dudette_head_a.dae"), ("Hair-Long", "props/new/head_boudicca.dae"), ("Hair-Short", "props/new/head_female_d.dae")], FEMALE_FACES),
+        head_actor(
+            [
+                ("Hair-Bun", "props/new/dudette_head_a.dae"),
+                ("Hair-Long", "props/new/head_boudicca.dae"),
+                ("Hair-Short", "props/new/head_female_d.dae"),
+            ],
+            FEMALE_FACES,
+        ),
     )
 
 
@@ -200,14 +317,24 @@ ROLES = {
     "axe": {"held": {"weapon_R": TOOL.format("axe")}, "melee": "attack_melee_axe", "ranged": False},
     "adze": {"held": {"weapon_R": TOOL.format("adze")}, "melee": "attack_melee_adze", "ranged": False},
     "bow": {
-        "held": {"weapon_bow": TOOL.format("bow"), "back": TOOL.format("quiver_back"), "weapon_R": "props/units/weapons/arrow_back.xml"},
+        "held": {
+            "weapon_bow": TOOL.format("bow"),
+            "back": TOOL.format("quiver_back"),
+            "weapon_R": "props/units/weapons/arrow_back.xml",
+        },
         "melee": "attack_melee_knife",
         "ranged": True,
     },
 }
 
 SEXES = {
-    "male": {"movement": "biped/base_peasant_male.xml", "archer_movement": "biped/base_archer_relax.xml", "fruit": "biped/gather_fruit.xml", "build": "biped/build.xml", "build_farm": "biped/build_farm.xml"},
+    "male": {
+        "movement": "biped/base_peasant_male.xml",
+        "archer_movement": "biped/base_archer_relax.xml",
+        "fruit": "biped/gather_fruit.xml",
+        "build": "biped/build.xml",
+        "build_farm": "biped/build_farm.xml",
+    },
     "female": {
         "movement": "biped/female_base_walk.xml",
         "archer_movement": "biped/base_archer_relax_fem.xml",
@@ -226,31 +353,26 @@ def unit_actor(people: str, sex: str, role: str, mesh: str | None = None) -> str
     look, spec, sx = LOOKS[(people, sex)], ROLES[role], SEXES[sex]
     held: dict[str, str] = dict(spec["held"])
     body_props = [prop("head", HEAD.format(look.head))] + [prop(point, actor) for point, actor in held.items()]
-    skins = "".join(
-        f'    <variant frequency="1" name="{look.skins}_0{n}">\n      <textures>\n        <texture file="skeletal/woikos/{look.skins}_0{n}.png" name="baseTex"/>\n      </textures>\n    </variant>\n'
-        for n in (1, 2, 3)
-    )
     movement = [f'    <variant file="{sx["archer_movement"] if spec["ranged"] else sx["movement"]}"/>']
     movement += [f'    <variant file="woikos/biped/carry_{c}_{sex}.xml"/>' for c in CARRIES]
     movement += [f'    <variant file="woikos/biped/approach_{a}.xml"/>' for a in APPROACHES]
     movement += [f'    <variant file="biped/approach_{a}.xml"/>' for a in VANILLA_APPROACHES]
-    actions = ['    <variant frequency="1" name="Idle"/>', '    <variant file="biped/attack_capture.xml"/>', f'    <variant file="woikos/biped/{spec["melee"]}.xml"/>']
+    actions = [
+        '    <variant frequency="1" name="Idle"/>',
+        '    <variant file="biped/attack_capture.xml"/>',
+        f'    <variant file="woikos/biped/{spec["melee"]}.xml"/>',
+    ]
     if spec["ranged"]:
         actions.append('    <variant file="biped/attack_ranged_archer.xml"/>')
     actions += ['    <variant file="woikos/biped/attack_slaughter.xml"/>']
     actions += [f'    <variant file="woikos/biped/gather_{g}.xml"/>' for g in ("tree", "grain", "rock", "pit", "meat")]
     actions += [f'    <variant file="{sx["fruit"]}"/>', '    <variant file="biped/gather_praise.xml"/>']
-    actions += [f'    <variant file="{sx["build"]}"/>', f'    <variant file="{sx["build_farm"]}"/>', '    <variant file="biped/death_infantry.xml"/>']
-    body_props_xml = "\n        ".join(body_props)
-    return (
-        '<actor version="1">\n  <castshadow/>\n'
-        f"  <group>\n    <variant>\n      <mesh>{mesh or look.mesh}</mesh>\n      <props>\n        {body_props_xml}\n      </props>\n"
-        '      <textures>\n        <texture file="default_norm.png" name="normTex"/>\n        <texture file="null_black.dds" name="specTex"/>\n      </textures>\n    </variant>\n  </group>\n'
-        f"  <group>\n{skins}  </group>\n"
-        "  <group>\n" + "\n".join(movement) + "\n  </group>\n"
-        "  <group>\n" + "\n".join(actions) + "\n  </group>\n"
-        "  <material>player_trans_norm_spec.xml</material>\n</actor>\n"
-    )
+    actions += [
+        f'    <variant file="{sx["build"]}"/>',
+        f'    <variant file="{sx["build_farm"]}"/>',
+        '    <variant file="biped/death_infantry.xml"/>',
+    ]
+    return person_actor(mesh or look.mesh, body_props, look.skins, movement, actions)
 
 
 def write_units() -> None:
@@ -275,7 +397,11 @@ def write_children() -> None:
     xml_file(
         heads / "child_female.xml",
         head_actor(
-            [("Hair-Bun", "props/woikos/child_head_dudette_head_a.dae"), ("Hair-Long", "props/woikos/child_head_boudicca.dae"), ("Hair-Short", "props/woikos/child_head_female_d.dae")],
+            [
+                ("Hair-Bun", "props/woikos/child_head_dudette_head_a.dae"),
+                ("Hair-Long", "props/woikos/child_head_boudicca.dae"),
+                ("Hair-Short", "props/woikos/child_head_female_d.dae"),
+            ],
             FEMALE_FACES,
         ),
     )
@@ -284,26 +410,28 @@ def write_children() -> None:
         walk = animation(f"woikos/child/walk_relax_{letter}.dae", "Walk", 25 if letter == "m" else 22)
         run = [animation("woikos/child/run.dae", "Run", 5 + i, id=f"run{i + 1}") for i in range(3)]
         body = "\n    ".join([idle, walk, *run])
-        xml_file(VARIANTS / f"child_movement_{sex}.xml", f'<variant name="Base" frequency="1">\n  <animations>\n    {body}\n  </animations>\n</variant>\n')
+        xml_file(
+            VARIANTS / f"child_movement_{sex}.xml",
+            f'<variant name="Base" frequency="1">\n  <animations>\n    {body}\n  </animations>\n</variant>\n',
+        )
         mesh = "skeletal/woikos/child_m_tunic_short.dae" if sex == "male" else "skeletal/woikos/child_f_dress.dae"
         look = LOOKS[("farmer", sex)]
-        skins = "".join(
-            f'    <variant frequency="1" name="{look.skins}_0{n}">\n      <textures>\n        <texture file="skeletal/woikos/{look.skins}_0{n}.png" name="baseTex"/>\n      </textures>\n    </variant>\n'
-            for n in (1, 2, 3)
-        )
         xml_file(
             ACTORS / f"units/woikos/lbk/child_{sex}.xml",
-            '<actor version="1">\n  <castshadow/>\n'
-            f'  <group>\n    <variant>\n      <mesh>{mesh}</mesh>\n      <props>\n        {prop("head", HEAD.format("child_" + sex))}\n      </props>\n'
-            '      <textures>\n        <texture file="default_norm.png" name="normTex"/>\n        <texture file="null_black.dds" name="specTex"/>\n      </textures>\n    </variant>\n  </group>\n'
-            f"  <group>\n{skins}  </group>\n"
-            f'  <group>\n    <variant file="woikos/biped/child_movement_{sex}.xml"/>\n  </group>\n'
-            '  <group>\n    <variant frequency="1" name="Idle"/>\n    <variant file="woikos/biped/child_death.xml"/>\n  </group>\n'
-            "  <material>player_trans_norm_spec.xml</material>\n</actor>\n",
+            person_actor(
+                mesh,
+                [prop("head", HEAD.format("child_" + sex))],
+                look.skins,
+                [f'    <variant file="woikos/biped/child_movement_{sex}.xml"/>'],
+                ['    <variant frequency="1" name="Idle"/>', '    <variant file="woikos/biped/child_death.xml"/>'],
+            ),
         )
     deaths = [animation(f"woikos/child/death_{c}.dae", "Death", 60, id=f"death{i + 1}") for i, c in enumerate("ab")]
     body = "\n    ".join(deaths)
-    xml_file(VARIANTS / "child_death.xml", f'<variant file="biped/base_death_infantry.xml">\n  <animations>\n    {body}\n  </animations>\n</variant>\n')
+    xml_file(
+        VARIANTS / "child_death.xml",
+        f'<variant file="biped/base_death_infantry.xml">\n  <animations>\n    {body}\n  </animations>\n</variant>\n',
+    )
 
 
 def main() -> None:

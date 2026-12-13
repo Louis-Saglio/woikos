@@ -15,12 +15,25 @@ import math
 import os
 import sys
 
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from woikos_art.camps import REGIONS, Place, bundle, dome_hut, drying_rack, hearth, paint, paint_camp_ground, pot, woodpile  # noqa: E402
-from woikos_art.geometry import MeshBuilder  # noqa: E402
-from woikos_art.model import Decal, Model, main  # noqa: E402
-from woikos_art.texture import Atlas  # noqa: E402
+from woikos_art.camps import (
+    REGIONS,
+    Place,
+    bundle,
+    dome_hut,
+    drying_rack,
+    hearth,
+    paint,
+    paint_camp_ground,
+    pot,
+    woodpile,
+)
+from woikos_art.geometry import MeshBuilder
+from woikos_art.model import Decal, Model, main
+from woikos_art.texture import Atlas
+
 
 DECAL_SIZE = 12.0
 HUTS = [  # (angle round the fire in degrees, distance, radius, height)
@@ -52,7 +65,13 @@ def build(atlas: Atlas) -> MeshBuilder:
 
 
 MODEL = Model(
-    name="forager_camp", atlas_size=512, regions=REGIONS, paint=paint, build=build, normal_strength=1.6, texture="camps",
+    name="forager_camp",
+    atlas_size=512,
+    regions=REGIONS,
+    paint=paint,
+    build=build,
+    normal_strength=1.6,
+    texture="camps",
     decals=(Decal("forager_camp_ground", (512, 512), paint_ground, normal_strength=2.0),),
 )
 

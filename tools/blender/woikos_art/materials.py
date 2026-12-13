@@ -19,6 +19,7 @@ import numpy as np
 
 from .texture import Painted, fbm, hex_rgb, mix, smoothstep
 
+
 # Palette (sampled by eye from LBK reconstructions and 0 A.D.'s thatch).
 STRAW_LIGHT = hex_rgb("#D7BE7A")
 STRAW_MID = hex_rgb("#B39657")
@@ -120,7 +121,9 @@ def daub(h: int, w: int, seed: int = 41, band: bool = True) -> Painted:
     rgb *= (1 - 0.45 * cracks)[..., None]
 
     # Patches where the plaster has fallen and the wattle shows through.
-    patch = smoothstep(0.78, 0.82, fbm((h, w), beta=2.8, seed=seed + 4)) * smoothstep(0.0, 0.35, np.linspace(0, 1, h)[::-1, None])
+    patch = smoothstep(0.78, 0.82, fbm((h, w), beta=2.8, seed=seed + 4)) * smoothstep(
+        0.0, 0.35, np.linspace(0, 1, h)[::-1, None]
+    )
     yy = np.arange(h)[:, None] * np.ones((1, w))
     rods = (np.sin(yy / 5.0 * np.pi) > 0.3).astype(float)
     wattle = mix(OAK_MID, OAK_LIGHT, 0.35 + 0.4 * rods * fbm((h, w), beta=1.0, seed=seed + 5))
@@ -246,7 +249,7 @@ def split_oak(h: int, w: int, seed: int = 111, stakes: int = 4) -> Painted:
     """Split oak stakes side by side: pale heartwood faces, dark weathered edges and deep cracks.
 
     One tile shows `stakes` stakes across; v = 0 at the foot (damp, dark), 1 at the tip (bleached)."""
-    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    _, xx = np.mgrid[0:h, 0:w].astype(float)
     width = w / stakes
     local = (xx % width) / width
     sid = (xx // width).astype(int)
@@ -257,10 +260,14 @@ def split_oak(h: int, w: int, seed: int = 111, stakes: int = 4) -> Painted:
     top = _vertical_gradient(h)
     rgb = mix(OAK_MID, OAK_LIGHT, np.clip(0.45 + tone + grain * 0.5, 0, 1))
     rgb = mix(rgb, hex_rgb("#B49D78"), smoothstep(0.7, 1.0, top) * 0.5)  # bleached tips
-    rgb *= (1 - 0.55 * np.clip(smoothstep(0.1, 0.0, local) + smoothstep(0.9, 1.0, local), 0, 1))[..., None]  # joints between stakes
+    rgb *= (1 - 0.55 * np.clip(smoothstep(0.1, 0.0, local) + smoothstep(0.9, 1.0, local), 0, 1))[
+        ..., None
+    ]  # joints between stakes
     rgb *= (1 - 0.6 * cracks)[..., None]
     rgb *= (1 - 0.4 * smoothstep(0.2, 0.0, top))[..., None]
-    return Painted(np.clip(rgb, 0, 1), grain * 1.5 - cracks * 3 - (smoothstep(0.1, 0.0, local) + smoothstep(0.9, 1.0, local)) * 4)
+    return Painted(
+        np.clip(rgb, 0, 1), grain * 1.5 - cracks * 3 - (smoothstep(0.1, 0.0, local) + smoothstep(0.9, 1.0, local)) * 4
+    )
 
 
 # ------------------------------------------------------------- tools, weapons
@@ -318,7 +325,7 @@ def antler(h: int, w: int, seed: int = 171) -> Painted:
     return Painted(np.clip(rgb, 0, 1), ridges * 1.6)
 
 
-def feather(h: int, w: int, seed: int = 181) -> Painted:
+def feather(h: int, w: int) -> Painted:
     """Grey-brown fletching with a lighter quill down the middle (u = 0.5)."""
     yy, xx = np.mgrid[0:h, 0:w].astype(float)
     barbs = 0.5 + 0.5 * np.sin((yy / h * 18 + np.abs(xx / w - 0.5) * 6) * math.pi)
@@ -334,7 +341,7 @@ def feather(h: int, w: int, seed: int = 181) -> Painted:
 def bark_sheet(h: int, w: int, seed: int = 191) -> Painted:
     """Overlapping sheets of oak/birch bark laid as shingles: horizontal courses, grey-brown, curled edges.
     v = 0 at the lower edge of the region."""
-    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    yy, _ = np.mgrid[0:h, 0:w].astype(float)
     courses = 6
     row = yy / h * courses
     frac = row - np.floor(row)

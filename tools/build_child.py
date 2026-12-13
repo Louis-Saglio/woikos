@@ -20,6 +20,7 @@ import struct
 import zipfile
 from pathlib import Path
 
+
 REPO = Path(__file__).resolve().parent.parent
 ART = REPO / "mod/art"
 GAME_ZIP = Path("/usr/share/0ad/data/mods/public/public.zip")

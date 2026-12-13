@@ -16,14 +16,15 @@ import math
 import os
 import sys
 
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import numpy as np  # noqa: E402
+import numpy as np
+from woikos_art import materials
+from woikos_art.geometry import MeshBuilder, smooth_noise
+from woikos_art.model import Decal, Model, main
+from woikos_art.texture import Atlas, Painted, fbm, hex_rgb, mix, smoothstep
 
-from woikos_art import materials  # noqa: E402
-from woikos_art.geometry import MeshBuilder, smooth_noise  # noqa: E402
-from woikos_art.model import Decal, Model, main  # noqa: E402
-from woikos_art.texture import Atlas, Painted, fbm, hex_rgb, mix, smoothstep  # noqa: E402
 
 RADIUS = 5.0
 GAP = 2.2  # width of the gate gap, metres
@@ -109,8 +110,14 @@ def build(atlas: Atlas) -> MeshBuilder:
     b.grid(lambda s, t: ring_point(inner + t * (outer - inner), phi_of(s), top(s)), CELLS, 1, dark, flip=True)
     for s, inside in ((0.0, 0.3), (1.0, -0.3)):  # the fence's two ends at the gate
         p = phi_of(s)
-        b.quad(ring_point(inner, p, 0), ring_point(outer, p, 0), ring_point(outer, p, top(s)), ring_point(inner, p, top(s)),
-               uv=dark, outward_from=ring_point(RADIUS, p + inside, 0.5))
+        b.quad(
+            ring_point(inner, p, 0),
+            ring_point(outer, p, 0),
+            ring_point(outer, p, top(s)),
+            ring_point(inner, p, top(s)),
+            uv=dark,
+            outward_from=ring_point(RADIUS, p + inside, 0.5),
+        )
 
     # Upright stakes at every cell boundary, alternating inside and outside the weave.
     for i in range(CELLS + 1):
@@ -144,21 +151,34 @@ def build(atlas: Atlas) -> MeshBuilder:
 
     # Feeding trough along the inside of the far side, and a heap of hay beside it.
     plank_uv = atlas.uv("planks", 0, 0, 1, 1)
-    b.box((-1.1, -3.55, 0.0), (1.1, -3.05, 0.42), {"x+": plank_uv, "x-": plank_uv, "y+": plank_uv, "y-": plank_uv, "z-": plank_uv, "z+": dark})
+    b.box(
+        (-1.1, -3.55, 0.0),
+        (1.1, -3.05, 0.42),
+        {"x+": plank_uv, "x-": plank_uv, "y+": plank_uv, "y-": plank_uv, "z-": plank_uv, "z+": dark},
+    )
     b.box((-0.95, -3.45, 0.32), (0.95, -3.15, 0.43), {"z+": atlas.uv("thatch", 0.2, 0.2, 0.6, 0.5)})
     cx, cy, rr = 2.2, -2.2, 0.85
 
     def hay(s: float, t: float) -> tuple[float, float, float]:
         theta, elev = 2 * math.pi * s, 0.5 * math.pi * t
         bump = 1 + 0.12 * smooth_noise(theta * 2, t * 3, seed=34)[()]
-        return cx + rr * bump * math.cos(theta) * math.cos(elev), cy + rr * bump * math.sin(theta) * math.cos(elev), 0.7 * rr * math.sin(elev)
+        return (
+            cx + rr * bump * math.cos(theta) * math.cos(elev),
+            cy + rr * bump * math.sin(theta) * math.cos(elev),
+            0.7 * rr * math.sin(elev),
+        )
 
     b.grid(hay, 10, 4, atlas.uv("thatch", 0, 0.2, 1, 1), smooth="hay")
     return b
 
 
 MODEL = Model(
-    name="pen", atlas_size=512, regions=REGIONS, paint=paint, build=build, normal_strength=1.6,
+    name="pen",
+    atlas_size=512,
+    regions=REGIONS,
+    paint=paint,
+    build=build,
+    normal_strength=1.6,
     decals=(Decal("pen_ground", DECAL_PIXELS, paint_ground, normal_strength=2.0),),
 )
 

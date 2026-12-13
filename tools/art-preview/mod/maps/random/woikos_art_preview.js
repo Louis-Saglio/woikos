@@ -23,5 +23,7 @@ export function* generateMap()
 		g_Map.placeEntityAnywhere(item.template, item.player ?? 1, new Vector2D(item.x, item.z).div(TERRAIN_TILE_SIZE),
 			Math.PI / 2 - (item.angle ?? 0));
 
+	yield 50;
+
 	return g_Map;
 }

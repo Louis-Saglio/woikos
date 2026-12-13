@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <variant name="gather_grain">
   <animations>
-    <animation file="biped/gatherer/farming.dae" name="gather_grain" speed="100" event="0.5"/>
+    <animation file="biped/gatherer/farming.dae" name="gather_grain" speed="100"/>
   </animations>
   <props>
     <prop attachpoint="weapon_R" actor="props/units/woikos/hoe.xml"/>

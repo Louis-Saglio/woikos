@@ -14,15 +14,16 @@ from __future__ import annotations
 import argparse
 import math
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 import numpy as np
 
 from .collada import write_dae
 from .geometry import MeshBuilder
 from .texture import Atlas, Painted, save_decal
+
 
 MESH_DIR = "meshes/structural/woikos"
 TEXTURE_DIR = "textures/skins/structural/woikos"
@@ -40,7 +41,7 @@ class Model:
     paint: Callable[[Atlas], None]  # fills the atlas regions
     build: Callable[[Atlas], MeshBuilder]  # returns the geometry; uses atlas.uv(...)
     normal_strength: float = 2.0
-    decals: tuple["Decal", ...] = ()
+    decals: tuple[Decal, ...] = ()
     texture: str | None = None  # stem of the atlas files when several models share one atlas (default: `name`)
 
 

@@ -17,6 +17,7 @@ with orders, the generated templates (name → XML) and the number of players.
 import math
 from dataclasses import dataclass
 
+
 CENTRE = 256.0
 SPACING = 40.0  # metres between stations: a station is out of the others' view
 
@@ -63,7 +64,13 @@ class Station:
     foe: bool = False  # a dummy of player 2 as the target
 
 
-def build(stations: list[Station], limit: int | None = None, first_x: float = 120.0, z: float = CENTRE, spacing: float = SPACING):
+def build(
+    stations: list[Station],
+    limit: int | None = None,
+    first_x: float = 120.0,
+    z: float = CENTRE,
+    spacing: float = SPACING,
+):
     stations = stations[:limit]
     items, shots, templates = [], [], {}
     players = 1
@@ -71,7 +78,18 @@ def build(stations: list[Station], limit: int | None = None, first_x: float = 12
     # from far away first (shot names starting with "_" are not photographed), or the first shots
     # show the engine's placeholder texture, tinted with the player's colour.
     span = (len(stations) - 1) * spacing
-    shots.append({"name": "_warmup", "x": first_x + span / 2, "z": z, "height": 0, "yaw": 0, "pitch": 40, "zoom": span + 100, "settle": 9000})
+    shots.append(
+        {
+            "name": "_warmup",
+            "x": first_x + span / 2,
+            "z": z,
+            "height": 0,
+            "yaw": 0,
+            "pitch": 40,
+            "zoom": span + 100,
+            "settle": 9000,
+        }
+    )
     for i, st in enumerate(stations):
         stem = st.actor.removeprefix("units/woikos/").replace("/", "_").removesuffix(".xml")
         template = f"art_preview/{stem}_{st.kind}"
@@ -85,10 +103,28 @@ def build(stations: list[Station], limit: int | None = None, first_x: float = 12
             players = 2
             templates["art_preview/dummy"] = DUMMY
             target_tag = f"t{i}"
-            items.append({"template": "art_preview/dummy", "x": x + st.offset[0], "z": z + st.offset[1], "angle": 0.0, "player": 2, "tag": target_tag})
+            items.append(
+                {
+                    "template": "art_preview/dummy",
+                    "x": x + st.offset[0],
+                    "z": z + st.offset[1],
+                    "angle": 0.0,
+                    "player": 2,
+                    "tag": target_tag,
+                }
+            )
         elif st.target:
             target_tag = f"t{i}"
-            items.append({"template": st.target, "x": x + st.offset[0], "z": z + st.offset[1], "angle": 0.0, "player": 1 if "structures" in st.target or "foundation" in st.target else 0, "tag": target_tag})
+            items.append(
+                {
+                    "template": st.target,
+                    "x": x + st.offset[0],
+                    "z": z + st.offset[1],
+                    "angle": 0.0,
+                    "player": 1 if "structures" in st.target or "foundation" in st.target else 0,
+                    "tag": target_tag,
+                }
+            )
         order: dict = {"unit": unit_tag, "type": st.order}
         if target_tag:
             order["target"] = target_tag
@@ -100,7 +136,14 @@ def build(stations: list[Station], limit: int | None = None, first_x: float = 12
         # the centre of the picture: push the pivot away along the view direction to bring the torso there.
         shift = 0.12 * st.zoom
         yaw = math.radians(st.yaw)
-        base = {"x": mid[0] + shift * math.sin(yaw), "z": mid[1] + shift * math.cos(yaw), "height": 0.0, "yaw": st.yaw, "pitch": st.pitch, "zoom": st.zoom}
+        base = {
+            "x": mid[0] + shift * math.sin(yaw),
+            "z": mid[1] + shift * math.cos(yaw),
+            "height": 0.0,
+            "yaw": st.yaw,
+            "pitch": st.pitch,
+            "zoom": st.zoom,
+        }
         shots.append({**base, "name": f"{st.name or st.order}_{stem}", "orders": [order], "settle": st.settle})
         if st.late:
             shots.append({**base, "name": f"{st.name or st.order}_{stem}_late", "settle": st.late})
@@ -113,31 +156,140 @@ SCENES = {
     "work": lambda n=None: build(
         [
             Station(W + "lbk/axe_male.xml", "worker", "gather", "gaia/tree/oak", name="tree", late=9000, settle=5000),
-            Station(W + "lbk/unarmed_female.xml", "worker", "gather", "gaia/fruit/berry_01", (2.5, 0.0), name="fruit", settle=5000),
-            Station(W + "lbk/unarmed_male.xml", "worker", "gather", "gaia/rock/alpine_small", (2.5, 0.0), name="stone", settle=5000),
-            Station(W + "lbk/adze_female.xml", "worker", "gather", "structures/brit/field", (0.0, 8.0), name="farm", settle=5000, zoom=18),
-            Station(W + "lbk/adze_male.xml", "worker", "repair", "foundation|structures/brit/house", (4.0, 0.0), name="build", settle=5000, zoom=16),
-            Station(W + "forager_female.xml", "worker", "gather", "gaia/fruit/berry_01", (2.5, 0.0), name="fruit", settle=5000),
+            Station(
+                W + "lbk/unarmed_female.xml",
+                "worker",
+                "gather",
+                "gaia/fruit/berry_01",
+                (2.5, 0.0),
+                name="fruit",
+                settle=5000,
+            ),
+            Station(
+                W + "lbk/unarmed_male.xml",
+                "worker",
+                "gather",
+                "gaia/rock/alpine_small",
+                (2.5, 0.0),
+                name="stone",
+                settle=5000,
+            ),
+            Station(
+                W + "lbk/adze_female.xml",
+                "worker",
+                "gather",
+                "structures/brit/field",
+                (0.0, 8.0),
+                name="farm",
+                settle=5000,
+                zoom=18,
+            ),
+            Station(
+                W + "lbk/adze_male.xml",
+                "worker",
+                "repair",
+                "foundation|structures/brit/house",
+                (4.0, 0.0),
+                name="build",
+                settle=5000,
+                zoom=16,
+            ),
+            Station(
+                W + "forager_female.xml",
+                "worker",
+                "gather",
+                "gaia/fruit/berry_01",
+                (2.5, 0.0),
+                name="fruit",
+                settle=5000,
+            ),
         ],
         n,
     ),
     # Fights: melee against a dummy, ranged against a dummy.
     "fight": lambda n=None: build(
         [
-            Station(W + "lbk/axe_male.xml", "melee", "attack", offset=(1.4, 0.0), foe=True, name="axe", settle=4000, zoom=10),
-            Station(W + "lbk/adze_female.xml", "melee", "attack", offset=(1.4, 0.0), foe=True, name="adze", settle=4000, zoom=10),
-            Station(W + "lbk/bow_male.xml", "ranged", "attack", offset=(0.0, 14.0), foe=True, name="bow", settle=4000, zoom=16, yaw=90),
-            Station(W + "forager_male.xml", "ranged", "attack", offset=(0.0, 14.0), foe=True, name="bow", settle=4000, zoom=16, yaw=90),
+            Station(
+                W + "lbk/axe_male.xml", "melee", "attack", offset=(1.4, 0.0), foe=True, name="axe", settle=4000, zoom=10
+            ),
+            Station(
+                W + "lbk/adze_female.xml",
+                "melee",
+                "attack",
+                offset=(1.4, 0.0),
+                foe=True,
+                name="adze",
+                settle=4000,
+                zoom=10,
+            ),
+            Station(
+                W + "lbk/bow_male.xml",
+                "ranged",
+                "attack",
+                offset=(0.0, 14.0),
+                foe=True,
+                name="bow",
+                settle=4000,
+                zoom=16,
+                yaw=90,
+            ),
+            Station(
+                W + "forager_male.xml",
+                "ranged",
+                "attack",
+                offset=(0.0, 14.0),
+                foe=True,
+                name="bow",
+                settle=4000,
+                zoom=16,
+                yaw=90,
+            ),
         ],
         n,
     ),
     # Walking: the movement animations of the idle poses with and without a bow.
     "walk": lambda n=None: build(
         [
-            Station(W + "lbk/unarmed_female.xml", "worker", "walk", name="walk", settle=2500, zoom=9, yaw=90, walk_to=(140.0, CENTRE - 14.0)),
-            Station(W + "lbk/bow_male.xml", "worker", "walk", name="walk", settle=2500, zoom=9, yaw=90, walk_to=(180.0, CENTRE - 14.0)),
-            Station(W + "forager_female.xml", "worker", "walk", name="walk", settle=2500, zoom=9, yaw=90, walk_to=(220.0, CENTRE - 14.0)),
-            Station(W + "lbk/child_male.xml", "worker", "walk", name="walk", settle=2500, zoom=9, yaw=90, walk_to=(260.0, CENTRE - 14.0)),
+            Station(
+                W + "lbk/unarmed_female.xml",
+                "worker",
+                "walk",
+                name="walk",
+                settle=2500,
+                zoom=9,
+                yaw=90,
+                walk_to=(140.0, CENTRE - 14.0),
+            ),
+            Station(
+                W + "lbk/bow_male.xml",
+                "worker",
+                "walk",
+                name="walk",
+                settle=2500,
+                zoom=9,
+                yaw=90,
+                walk_to=(180.0, CENTRE - 14.0),
+            ),
+            Station(
+                W + "forager_female.xml",
+                "worker",
+                "walk",
+                name="walk",
+                settle=2500,
+                zoom=9,
+                yaw=90,
+                walk_to=(220.0, CENTRE - 14.0),
+            ),
+            Station(
+                W + "lbk/child_male.xml",
+                "worker",
+                "walk",
+                name="walk",
+                settle=2500,
+                zoom=9,
+                yaw=90,
+                walk_to=(260.0, CENTRE - 14.0),
+            ),
         ],
         n,
     ),

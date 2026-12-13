@@ -21,6 +21,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+
 REPO = Path(__file__).resolve().parent.parent
 BLENDER_DIR = REPO / "tools" / "blender"
 
@@ -37,7 +38,7 @@ def build(name: str, out: Path, blend_dir: Path | None) -> None:
         cmd += ["--blend", str(blend_dir / f"{name}.blend")]
     env = {**os.environ, "PATH": "/usr/local/bin:/usr/bin:/bin"}
     print(f"== {name}")
-    result = subprocess.run(cmd, env=env, capture_output=True, text=True)
+    result = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False)
     for line in result.stdout.splitlines():
         if line.startswith("[woikos]") or "Error" in line or "Traceback" in line:
             print(line)

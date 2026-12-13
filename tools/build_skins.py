@@ -24,13 +24,13 @@ Skins, by vanilla source (mesh in brackets):
     forager_f_NN    hele/tunic_fur_01_0N       [f_naked]         fur wrap, bare midriff
 """
 
-import colorsys
 import io
 import zipfile
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
 
 REPO = Path(__file__).resolve().parent.parent
 OUT = REPO / "mod/art/textures/skins/skeletal/woikos"
@@ -130,10 +130,14 @@ def tunic(n: int) -> None:
 
 def dress(n: int) -> None:
     """Woman's dress: the vanilla dress is dyed ochre; it becomes undyed linen, the belt and pouch stay hide."""
-    img = load_vanilla("germ/dress_female_01_01")  # the other two are mottled differently dyed; one source, three linens
+    img = load_vanilla(
+        "germ/dress_female_01_01"
+    )  # the other two are mottled differently dyed; one source, three linens
     hue, sat, val = hsv(img[..., :3])
     # The belt and pouch are dark and brown, the neckline skin is pale pink.
-    cloth = ((img[..., 3] > 0.5) & (sat > 0.3) & (val > 0.3) & ~((hue > 8) & (hue < 35) & (val < 0.45))) | (img[..., 3] < 0.5)
+    cloth = ((img[..., 3] > 0.5) & (sat > 0.3) & (val > 0.3) & ~((hue > 8) & (hue < 35) & (val < 0.45))) | (
+        img[..., 3] < 0.5
+    )
     body, strip = cloth.copy(), cloth.copy()
     body[:64] = False
     strip[64:] = False

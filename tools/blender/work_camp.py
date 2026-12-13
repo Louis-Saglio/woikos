@@ -13,14 +13,15 @@ import math
 import os
 import sys
 
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import numpy as np  # noqa: E402
+import numpy as np
+from woikos_art.camps import REGIONS, Place, bundle, hearth, lean_to, paint, paint_camp_ground, pot, woodpile
+from woikos_art.geometry import MeshBuilder
+from woikos_art.model import Decal, Model, main
+from woikos_art.texture import Atlas
 
-from woikos_art.camps import REGIONS, Place, bundle, hearth, lean_to, paint, paint_camp_ground, pot, woodpile  # noqa: E402
-from woikos_art.geometry import MeshBuilder  # noqa: E402
-from woikos_art.model import Decal, Model, main  # noqa: E402
-from woikos_art.texture import Atlas  # noqa: E402
 
 DECAL_SIZE = 9.0
 
@@ -32,7 +33,17 @@ def paint_ground(h: int, w: int):
 def build(atlas: Atlas) -> MeshBuilder:
     b = MeshBuilder()
     # The lean-to: open towards +Y (local +X turned a quarter turn), at the back of the camp.
-    lean_to(b, atlas, Place(0.0, -1.6, math.pi / 2), width=3.4, depth=2.0, front_height=1.9, back_height=0.9, cover="bark", seed=3)
+    lean_to(
+        b,
+        atlas,
+        Place(0.0, -1.6, math.pi / 2),
+        width=3.4,
+        depth=2.0,
+        front_height=1.9,
+        back_height=0.9,
+        cover="bark",
+        seed=3,
+    )
     # Inside, a bed of hides and a bundle.
     bundle(b, atlas, Place(-0.8, -1.9, math.radians(8)), length=1.4, radius=0.2, seed=2, region="hide")
     # In front: chopping block with an axe-less wedge, split logs, a small fire.
@@ -46,13 +57,21 @@ def build(atlas: Atlas) -> MeshBuilder:
         b.tube([(x - d[0], y - d[1], 0.07), (x + d[0], y + d[1], 0.07)], [0.07, 0.07], 6, post_uv, cap=caps, seed=k)
     hearth(b, atlas, 0.5, 1.6, radius=0.35, seed=5, logs=False)
     woodpile(b, atlas, Place(-2.4, 0.6, math.radians(75)), length=1.2, rows=4, seed=7)
-    bundle(b, atlas, Place(2.3, -0.6, math.radians(80)), length=1.5, radius=0.15, seed=6, region="post")  # bundle of rods
+    bundle(
+        b, atlas, Place(2.3, -0.6, math.radians(80)), length=1.5, radius=0.15, seed=6, region="post"
+    )  # bundle of rods
     pot(b, atlas, 2.1, 0.9, radius=0.15, height=0.28, seed=3)
     return b
 
 
 MODEL = Model(
-    name="work_camp", atlas_size=512, regions=REGIONS, paint=paint, build=build, normal_strength=1.6, texture="camps",
+    name="work_camp",
+    atlas_size=512,
+    regions=REGIONS,
+    paint=paint,
+    build=build,
+    normal_strength=1.6,
+    texture="camps",
     decals=(Decal("work_camp_ground", (512, 512), paint_ground, normal_strength=2.0),),
 )
 

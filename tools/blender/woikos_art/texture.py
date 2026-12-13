@@ -21,13 +21,16 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+
 GUTTER = 6  # pixels of padding around every region, against mip-map and filter bleeding
 
 
 # --------------------------------------------------------------------- noise
 
 
-def fbm(shape: tuple[int, int], beta: float = 2.0, seed: int = 0, stretch: tuple[float, float] = (1.0, 1.0)) -> np.ndarray:
+def fbm(
+    shape: tuple[int, int], beta: float = 2.0, seed: int = 0, stretch: tuple[float, float] = (1.0, 1.0)
+) -> np.ndarray:
     """Tileable fractal noise in [0, 1], shaped (h, w).
 
     Filters white noise in Fourier space with a 1/f^beta spectrum, which makes
@@ -76,7 +79,9 @@ class Painted:
     """The result of painting one region."""
 
     rgb: np.ndarray  # (h, w, 3) floats in [0, 1]
-    height: np.ndarray  # (h, w) floats, any scale (1.0 ≈ 1 % of the region width of relief... see Atlas.normal_strength)
+    height: (
+        np.ndarray
+    )  # (h, w) floats, any scale (1.0 ≈ 1 % of the region width of relief... see Atlas.normal_strength)
     player: np.ndarray | None = None  # (h, w) in [0, 1]: 1 = tinted by the owner's colour
 
 
@@ -97,7 +102,12 @@ class Atlas:
             if ax < 0 or ay < 0 or ax + aw > self.size or ay + ah > self.size:
                 raise ValueError(f"region {a} leaves the atlas")
             for b, (bx, by, bw, bh) in items[i + 1 :]:
-                if ax < bx + bw + 2 * GUTTER and bx < ax + aw + 2 * GUTTER and ay < by + bh + 2 * GUTTER and by < ay + ah + 2 * GUTTER:
+                if (
+                    ax < bx + bw + 2 * GUTTER
+                    and bx < ax + aw + 2 * GUTTER
+                    and ay < by + bh + 2 * GUTTER
+                    and by < ay + ah + 2 * GUTTER
+                ):
                     raise ValueError(f"regions {a} and {b} are closer than the {GUTTER}px gutter")
 
     def size_of(self, name: str) -> tuple[int, int]:
@@ -105,7 +115,9 @@ class Atlas:
         _, _, w, h = self.regions[name]
         return h, w
 
-    def uv(self, name: str, u0: float = 0, v0: float = 0, u1: float = 1, v1: float = 1) -> tuple[float, float, float, float]:
+    def uv(
+        self, name: str, u0: float = 0, v0: float = 0, u1: float = 1, v1: float = 1
+    ) -> tuple[float, float, float, float]:
         """COLLADA UV rect of a sub-rectangle of a region, given in region-local
         coordinates (u to the right, v upwards, both in [0, 1])."""
         x, y, w, h = self.regions[name]
@@ -128,7 +140,6 @@ class Atlas:
         mode_x = "wrap" if wrap_x else "edge"
 
         def pad(a: np.ndarray) -> np.ndarray:
-            widths = [(g, g), (g, g)] + [(0, 0)] * (a.ndim - 2)
             out = np.pad(a, [(g, g), (0, 0)] + [(0, 0)] * (a.ndim - 2), mode=mode_y)
             return np.pad(out, [(0, 0), (g, g)] + [(0, 0)] * (a.ndim - 2), mode=mode_x)
 
@@ -163,7 +174,9 @@ class Atlas:
         return [color_path, norm_path]
 
 
-def save_decal(directory: Path, name: str, painted: Painted, alpha: np.ndarray, normal_strength: float = 2.0) -> list[Path]:
+def save_decal(
+    directory: Path, name: str, painted: Painted, alpha: np.ndarray, normal_strength: float = 2.0
+) -> list[Path]:
     """Write a ground decal: `<name>.png` (RGBA, alpha = opacity of the decal over
     the terrain) and `<name>_norm.png`. Unlike building atlases, the alpha
     channel is a real transparency mask and there is no player colour."""

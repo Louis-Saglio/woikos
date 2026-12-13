@@ -77,25 +77,32 @@ def gabled_roof(b: MeshBuilder, atlas: Atlas, roof: GabledRoof) -> None:
             u0, u1 = tile_u(i)
             return atlas.uv("thatch", u0, 1 - j / roof.cells_x, u1, 1 - (j + 1) / roof.cells_x)
 
-        b.grid(lambda s, t: roof.surface(side, along(s), t), roof.cells_y, roof.cells_x, slope_uv, flip=flip, smooth=("roof", side))
+        b.grid(
+            lambda s, t, side=side: roof.surface(side, along(s), t),
+            roof.cells_y,
+            roof.cells_x,
+            slope_uv,
+            flip=flip,
+            smooth=("roof", side),
+        )
 
         # Eaves: the cut ends of the thatch bundles.
-        def eave(s: float, t: float) -> tuple[float, float, float]:
+        def eave(s: float, t: float, side=side) -> tuple[float, float, float]:
             x, y, z = roof.surface(side, along(s), 1.0)
             return x, y, z - t * roof.thickness
 
-        def eave_uv(i: int, j: int) -> tuple[float, float, float, float]:
+        def eave_uv(i: int, _j: int) -> tuple[float, float, float, float]:
             u0, u1 = tile_u(i)
             return atlas.uv("butts", u0, 1, u1, 0)
 
         b.grid(eave, roof.cells_y, 1, eave_uv, flip=flip)
 
         # Underside of the overhang along the wall, in smoke-darkened straw.
-        def underside(s: float, t: float) -> tuple[float, float, float]:
+        def underside(s: float, t: float, side=side) -> tuple[float, float, float]:
             x = side * (roof.eave_x - t * (roof.eave_x - roof.wall_x))
             return x, along(s), roof.under_z(x)
 
-        b.grid(underside, roof.cells_y, 1, lambda i, j: atlas.uv("underside", 0, 0, 1, 1), flip=flip)
+        b.grid(underside, roof.cells_y, 1, lambda _i, _j: atlas.uv("underside", 0, 0, 1, 1), flip=flip)
 
     # Gable overhangs: the thatch edge facing outwards, and the underside.
     for end in (-1, 1):
@@ -107,7 +114,7 @@ def gabled_roof(b: MeshBuilder, atlas: Atlas, roof: GabledRoof) -> None:
                 return x, y, z - t * roof.thickness
 
             # s runs from the ridge to the eaves along ±x, t downwards: the winding depends on the signs.
-            b.grid(edge, roof.cells_x, 1, lambda i, j: atlas.uv("butts", 0, 1, 1, 0), flip=(end * side) > 0)
+            b.grid(edge, roof.cells_x, 1, lambda _i, _j: atlas.uv("butts", 0, 1, 1, 0), flip=(end * side) > 0)
             wall_y = end * roof.wall_half_length
             under = [
                 (0.0, wall_y, roof.under_z(0)),
@@ -134,8 +141,11 @@ def gabled_roof(b: MeshBuilder, atlas: Atlas, roof: GabledRoof) -> None:
         roof.cells_y,
         arc_cells,
         lambda i, j: atlas.uv(
-            "ridge", (i % (roof.cells_y // ridge_tiles)) / (roof.cells_y // ridge_tiles), 1 - j / arc_cells,
-            (i % (roof.cells_y // ridge_tiles) + 1) / (roof.cells_y // ridge_tiles), 1 - (j + 1) / arc_cells,
+            "ridge",
+            (i % (roof.cells_y // ridge_tiles)) / (roof.cells_y // ridge_tiles),
+            1 - j / arc_cells,
+            (i % (roof.cells_y // ridge_tiles) + 1) / (roof.cells_y // ridge_tiles),
+            1 - (j + 1) / arc_cells,
         ),
         flip=True,
         smooth="ridge",
@@ -159,12 +169,29 @@ def crossed_ridge_poles(b: MeshBuilder, atlas: Atlas, roof: GabledRoof) -> None:
         y = end * (roof.half_length + 0.1)
         base = roof.ridge_z - roof.ridge_width * roof.slope - 0.3
         for sx in (-1, 1):
-            b.beam((sx * roof.ridge_width * 0.9, y, base), (-sx * roof.ridge_width * 0.5, y + end * 0.15, base + 1.9), 0.07, 6, uv, cap=cap)
+            b.beam(
+                (sx * roof.ridge_width * 0.9, y, base),
+                (-sx * roof.ridge_width * 0.5, y + end * 0.15, base + 1.9),
+                0.07,
+                6,
+                uv,
+                cap=cap,
+            )
 
 
 def daub_wall(
-    b: MeshBuilder, atlas: Atlas, x: float, y_lo: float, y_hi: float, z_lo: float, z_hi: float,
-    outward: int, tile_length: float, seed: int = 6, cells_per_tile: int = 4, cells_z: int = 4,
+    b: MeshBuilder,
+    atlas: Atlas,
+    x: float,
+    y_lo: float,
+    y_hi: float,
+    z_lo: float,
+    z_hi: float,
+    outward: int,
+    tile_length: float,
+    seed: int = 6,
+    cells_per_tile: int = 4,
+    cells_z: int = 4,
 ) -> None:
     """A wattle-and-daub wall face at lateral position `x`, facing `outward` (±1 along X).
 
@@ -189,7 +216,15 @@ def daub_wall(
 
 
 def posts_along(
-    b: MeshBuilder, atlas: Atlas, x: float, y_lo: float, y_hi: float, count: int, height: float, radius: float, seed: int = 0,
+    b: MeshBuilder,
+    atlas: Atlas,
+    x: float,
+    y_lo: float,
+    y_hi: float,
+    count: int,
+    height: float,
+    radius: float,
+    seed: int = 0,
     top_scale: float = 0.88,
 ) -> None:
     """A row of `count` posts along Y at lateral position x, evenly spaced from y_lo to y_hi."""
@@ -201,8 +236,16 @@ def posts_along(
 
 
 def gable_end(
-    b: MeshBuilder, atlas: Atlas, roof: GabledRoof, y_in: float, y_out: float, z_floor: float, wall_top: float,
-    half_width: float, region: str = "daub", door: tuple[float, float] | None = None,
+    b: MeshBuilder,
+    atlas: Atlas,
+    roof: GabledRoof,
+    y_in: float,
+    y_out: float,
+    z_floor: float,
+    wall_top: float,
+    half_width: float,
+    region: str = "daub",
+    door: tuple[float, float] | None = None,
 ) -> None:
     """A solid gable wall between y_in and y_out, from z_floor up to the thatch underside.
 
@@ -225,13 +268,26 @@ def gable_end(
         rect(-dw, dw, z_floor + dh, wall_top)
     else:
         rect(-hw, hw, z_floor, wall_top)
-    outline = [(-hw, wall_top), (hw, wall_top), (hw, roof.under_z(hw)), (0.0, roof.under_z(0.0)), (-hw, roof.under_z(hw))]
+    outline = [
+        (-hw, wall_top),
+        (hw, wall_top),
+        (hw, roof.under_z(hw)),
+        (0.0, roof.under_z(0.0)),
+        (-hw, roof.under_z(hw)),
+    ]
     b.prism_xz(outline, y_in, y_out, uv_up, edge)
 
 
 def plank_gable_end(
-    b: MeshBuilder, atlas: Atlas, roof: GabledRoof, y0: float, y1: float, z_floor: float, half_width: float,
-    boards: int, seed: int = 77,
+    b: MeshBuilder,
+    atlas: Atlas,
+    roof: GabledRoof,
+    y0: float,
+    y1: float,
+    z_floor: float,
+    half_width: float,
+    boards: int,
+    seed: int = 77,
 ) -> None:
     """A thick wall of vertical split-oak planks filling a gable, each plank set a little
     out of line. `boards` must match the painter of the `planks` region."""
@@ -245,6 +301,9 @@ def plank_gable_end(
         outline.append((x_lo, top(x_lo)))
         shift = 0.05 * smooth_noise(float(k), 0.0, seed=seed)[()]
         b.prism_xz(
-            outline, y0 + shift, y1 + shift,
-            atlas.uv("planks", k / boards, 0.02, (k + 1) / boards, 0.98), atlas.uv("planks", 0.0, 0.3, 0.05, 0.9),
+            outline,
+            y0 + shift,
+            y1 + shift,
+            atlas.uv("planks", k / boards, 0.02, (k + 1) / boards, 0.98),
+            atlas.uv("planks", 0.0, 0.3, 0.05, 0.9),
         )
