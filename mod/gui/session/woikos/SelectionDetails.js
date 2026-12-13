@@ -2,38 +2,6 @@
  * Adds who a person is (name, age, mother, experience) and the state of
  * houses, fields and plants to 0 A.D.'s single-selection details.
  */
-{
-	const woikosBaseDisplaySingle = displaySingle;
-
-	displaySingle = function(entState)
-	{
-		woikosBaseDisplaySingle(entState);
-		if (!entState.woikos)
-			return;
-		const woikos = entState.woikos;
-		if (woikos.person)
-			g_WoikosShowPerson(woikos.person);
-		else if (woikos.house)
-			g_WoikosSetSecondary(sprintf(translate("Room for %(room)s, %(water)s, %(age)s of %(lifespan)s years%(rotten)s"), {
-				"room": woikos.house.room,
-				"water": woikos.house.water ? translate("water near") : translate("no water"),
-				"age": woikos.house.age,
-				"lifespan": woikos.house.lifespan,
-				"rotten": woikos.house.rotten ? translate(", rotten") : ""
-			}));
-		else if (woikos.band)
-			g_WoikosSetSecondary(sprintf(translate("%(people)s people — %(mood)s"), {
-				"people": woikos.band.people,
-				"mood": woikos.band.mood ? translate(g_WoikosMoodNames[woikos.band.mood]) : ""
-			}));
-		else if (woikos.field)
-			g_WoikosSetSecondary(sprintf(translate("Fertility %(fertility)s%%, yield %(yield)s%%"), {
-				"fertility": Math.round(100 * woikos.field.fertility),
-				"yield": Math.round(100 * woikos.field.yield)
-			}));
-	};
-}
-
 const g_WoikosMoodNames = {
 	"hostile": markForTranslation("hostile to your village"),
 	"wary": markForTranslation("wary of your village"),
@@ -92,4 +60,36 @@ function g_WoikosShowPerson(person)
 			"activity": translate(skill.name),
 			"level": Math.round(100 * skill.level)
 		})).join("\n");
+}
+
+{
+	const woikosBaseDisplaySingle = displaySingle;
+
+	displaySingle = function(entState)
+	{
+		woikosBaseDisplaySingle(entState);
+		if (!entState.woikos)
+			return;
+		const woikos = entState.woikos;
+		if (woikos.person)
+			g_WoikosShowPerson(woikos.person);
+		else if (woikos.house)
+			g_WoikosSetSecondary(sprintf(translate("Room for %(room)s, %(water)s, %(age)s of %(lifespan)s years%(rotten)s"), {
+				"room": woikos.house.room,
+				"water": woikos.house.water ? translate("water near") : translate("no water"),
+				"age": woikos.house.age,
+				"lifespan": woikos.house.lifespan,
+				"rotten": woikos.house.rotten ? translate(", rotten") : ""
+			}));
+		else if (woikos.band)
+			g_WoikosSetSecondary(sprintf(translate("%(people)s people — %(mood)s"), {
+				"people": woikos.band.people,
+				"mood": woikos.band.mood ? translate(g_WoikosMoodNames[woikos.band.mood]) : ""
+			}));
+		else if (woikos.field)
+			g_WoikosSetSecondary(sprintf(translate("Fertility %(fertility)s%%, yield %(yield)s%%"), {
+				"fertility": Math.round(100 * woikos.field.fertility),
+				"yield": Math.round(100 * woikos.field.yield)
+			}));
+	};
 }

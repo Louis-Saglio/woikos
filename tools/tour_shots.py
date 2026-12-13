@@ -16,11 +16,14 @@ import sys
 import time
 from pathlib import Path
 
+
 REPO = Path(__file__).resolve().parent.parent
 
 
 def window_geometry():
-    clients = json.loads(subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True).stdout)
+    clients = json.loads(
+        subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True, check=True).stdout
+    )
     for client in clients:
         if client.get("class") == "pyrogenesis":
             (x, y), (w, h) = client["at"], client["size"]
@@ -40,9 +43,25 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
-    cmd = [sys.executable, str(REPO / "tools/run.py"), "--visual", "--autopilot", "--years", str(args.years),
-           "--speed", str(args.speed), "--seed", str(args.seed), "--size", str(args.size),
-           "--tour", str(args.stop_seconds), "--report-every", "100", "--reveal"]
+    cmd = [
+        sys.executable,
+        str(REPO / "tools/run.py"),
+        "--visual",
+        "--autopilot",
+        "--years",
+        str(args.years),
+        "--speed",
+        str(args.speed),
+        "--seed",
+        str(args.seed),
+        "--size",
+        str(args.size),
+        "--tour",
+        str(args.stop_seconds),
+        "--report-every",
+        "100",
+        "--reveal",
+    ]
     shots = 0
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as proc:
         assert proc.stdout is not None

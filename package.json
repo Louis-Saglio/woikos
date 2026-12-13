@@ -1,0 +1,14 @@
+{
+	"private": true,
+	"type": "module",
+	"description": "Development tools of Woikos: the JavaScript linter, with 0 A.D.'s configuration.",
+	"devDependencies": {
+		"@stylistic/eslint-plugin": "^4.4.0",
+		"eslint": "^9.27.0",
+		"eslint-plugin-brace-rules": "^0.1.6"
+	},
+	"scripts": {
+		"lint": "eslint mod tools",
+		"lint:fix": "eslint --fix mod tools"
+	}
+}

@@ -17,15 +17,20 @@ def village_line(village):
     stages = village["stages"]
     resources = " ".join(f"{k}={int(v)}" for k, v in village.get("resources", {}).items())
     outcome = village.get("outcome", "active")
-    line = (f"P{village['player']}{'' if outcome == 'active' else ' ' + outcome.upper()} pop {village['population']:3d} "
-            f"({stages['child']}c {stages['adolescent']}y {stages['adult']}a {stages['elder']}e) "
-            f"room {village['room']:3d} fed {village['foodRatio']:.2f} | {resources}")
+    status = "" if outcome == "active" else " " + outcome.upper()
+    line = (
+        f"P{village['player']}{status} pop {village['population']:3d} "
+        f"({stages['child']}c {stages['adolescent']}y {stages['adult']}a {stages['elder']}e) "
+        f"room {village['room']:3d} fed {village['foodRatio']:.2f} | {resources}"
+    )
     last = village.get("lastYear")
     if last:
         events = last["events"]
-        line += (f" | born {events['births']} died {events['deaths']} starved {events['starved']}"
-                 f" killed {events.get('killed', 0)} seized {events.get('seized', 0)}"
-                 f" spoiled {int(events['spoiled'])}")
+        line += (
+            f" | born {events['births']} died {events['deaths']} starved {events['starved']}"
+            f" killed {events.get('killed', 0)} seized {events.get('seized', 0)}"
+            f" spoiled {int(events['spoiled'])}"
+        )
     return line
 
 
@@ -34,16 +39,20 @@ def ecosystem_line(census):
     for key, count in census.get("plants", {}).items():
         species, stage = key.split("/")
         plants.setdefault(species, {})[stage] = count
+    stage_order = ("sapling", "young", "mature", "dead")
     plant_text = " ".join(
-        f"{species}={sum(stages.values())}({'/'.join(str(stages.get(s, 0)) for s in ('sapling', 'young', 'mature', 'dead'))})"
-        for species, stages in sorted(plants.items()))
+        f"{species}={sum(stages.values())}({'/'.join(str(stages.get(s, 0)) for s in stage_order)})"
+        for species, stages in sorted(plants.items())
+    )
     animal_text = " ".join(f"{k}={v}" for k, v in sorted(census.get("animals", {}).items()))
     line = f"plants {plant_text} | animals {animal_text} | herds {census.get('herds', 0)}"
     events = census.get("lastYear")
     if events:
         line += " | " + " ".join(
             f"{event} " + ",".join(f"{k}:{v}" for k, v in sorted(counts.items()))
-            for event, counts in events.items() if counts)
+            for event, counts in events.items()
+            if counts
+        )
     return line
 
 
