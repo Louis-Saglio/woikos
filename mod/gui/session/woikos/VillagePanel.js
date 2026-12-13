@@ -42,6 +42,11 @@ var g_WoikosVillagePanel = {
 				"deaths": last.events.deaths,
 				"spoiled": Math.round(last.events.spoiled)
 			}));
+			if (last.events.killed || last.events.seized)
+				lines.push(coloredText(sprintf(translate("Last year: %(killed)s killed, %(seized)s carried off"), {
+					"killed": last.events.killed ?? 0,
+					"seized": last.events.seized ?? 0
+				}), "orange"));
 		}
 		if (village.noTools)
 			lines.push(coloredText(translate("No stone: makeshift tools slow the work."), "orange"));

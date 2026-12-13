@@ -24,6 +24,7 @@ def village_line(village):
     if last:
         events = last["events"]
         line += (f" | born {events['births']} died {events['deaths']} starved {events['starved']}"
+                 f" killed {events.get('killed', 0)} seized {events.get('seized', 0)}"
                  f" spoiled {int(events['spoiled'])}")
     return line
 

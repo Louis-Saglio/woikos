@@ -27,12 +27,13 @@ const WOIKOS_AUTOPILOT = {
 	"campDistance": 70,
 	"farmersPerField": 4,
 	"buildersPerFoundation": 4,
-	// Gather rate of a farmer, food per second, before skill and fertility.
+	// Gather rate of a farmer, food per second, before skill and fertility,
+	// and the share of it that reaches the stores (walking, carrying).
 	"farmRate": 4.5,
-	// While the stores hold less than foodStock years of food, farmers aim at
-	// foodMargin times what the village eats.
-	"foodStock": 1,
-	"foodMargin": 1.25,
+	"farmDelivered": 0.7,
+	// Farmers aim at a multiple of what the village eats, set by the years of
+	// food in store: [years in store, multiple], first match.
+	"foodMargins": [[0.5, 1.3], [1, 1.1], [2, 0.9], [Infinity, 0.6]],
 	"minStone": 60,
 	// Most people sent to one material at once.
 	"maxPerMaterial": 3,
@@ -149,19 +150,24 @@ Trigger.prototype.WoikosAutopilotCanAfford = function(village, template, reserve
 };
 
 /**
- * Farmers the village needs to feed itself, times a margin; the expected
- * output of a farmer follows the fields' current yield (fertility, climate).
+ * Farmers the village needs to feed itself, times a margin that falls as the
+ * stores fill; the expected output of a farmer follows the fields' current
+ * yield (fertility, climate).
  */
-Trigger.prototype.WoikosAutopilotFarmersNeeded = function(village, margin = 1)
+Trigger.prototype.WoikosAutopilotFarmersNeeded = function(village)
 {
+	const need = village.state.foodNeed;
+	if (!need)
+		return 0;
 	const yearLength = WoikosData("calendar").YearLength / 1000;
 	let yieldFactor = 1;
 	if (village.fields.length)
 		yieldFactor = village.fields.reduce((sum, field) =>
 			sum + Engine.QueryInterface(field, IID_WoikosField).GetYieldFactor(), 0) / village.fields.length;
-	// About half the gather rate reaches the store (walking, carrying, crowding).
-	const perFarmer = WOIKOS_AUTOPILOT.farmRate * yearLength * 0.5 * Math.max(0.2, yieldFactor);
-	return Math.ceil(margin * village.state.foodNeed / perFarmer);
+	const perFarmer = WOIKOS_AUTOPILOT.farmRate * yearLength * WOIKOS_AUTOPILOT.farmDelivered * Math.max(0.2, yieldFactor);
+	const stockYears = village.resources.food / need;
+	const margin = WOIKOS_AUTOPILOT.foodMargins.find(([years]) => stockYears < years)[1];
+	return Math.ceil(margin * need / perFarmer);
 };
 
 Trigger.prototype.WoikosAutopilotBuild = function(player, village)
@@ -173,7 +179,7 @@ Trigger.prototype.WoikosAutopilotBuild = function(player, village)
 		this.WoikosAutopilotCanAfford(village, WOIKOS_AUTOPILOT.longhouse))
 		this.WoikosAutopilotConstruct(player, village, WOIKOS_AUTOPILOT.longhouse, 25, 160, [-Math.PI / 4, Math.PI * 3 / 4]);
 
-	const farmers = Math.min(this.WoikosAutopilotFarmersNeeded(village, WOIKOS_AUTOPILOT.foodMargin), village.workers.length);
+	const farmers = Math.min(this.WoikosAutopilotFarmersNeeded(village), village.workers.length);
 	if (village.fields.length * WOIKOS_AUTOPILOT.farmersPerField < farmers &&
 		!this.WoikosAutopilotIsBuilding(village, WOIKOS_AUTOPILOT.field) &&
 		this.WoikosAutopilotCanAfford(village, WOIKOS_AUTOPILOT.field))
@@ -259,9 +265,8 @@ Trigger.prototype.WoikosAutopilotWantedJobs = function(village)
 
 	const need = village.state.foodNeed;
 	const food = village.resources.food;
-	const margin = food < WOIKOS_AUTOPILOT.foodStock * need ? WOIKOS_AUTOPILOT.foodMargin : 1;
 	const fieldSlots = village.fields.length * WOIKOS_AUTOPILOT.farmersPerField;
-	wanted.push({ "job": "farm", "count": Math.min(fieldSlots, this.WoikosAutopilotFarmersNeeded(village, margin)) });
+	wanted.push({ "job": "farm", "count": Math.min(fieldSlots, this.WoikosAutopilotFarmersNeeded(village)) });
 
 	const targets = this.WoikosAutopilotStockTargets(village);
 	const lacking = Object.keys(targets)

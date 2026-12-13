@@ -174,7 +174,8 @@ WoikosBand.prototype.SettleAttitudes = function(position)
 };
 
 /**
- * Sends a few of the band against the village's nearest livestock or people.
+ * Sends a few of the band against the village's nearest livestock or people;
+ * the raiders strike, then walk back to the camp.
  */
 WoikosBand.prototype.Raid = function(player, position)
 {
@@ -185,7 +186,13 @@ WoikosBand.prototype.Raid = function(player, position)
 		return;
 	const raiders = this.GetMembers().slice(0, attitude.RaidSize);
 	for (const raider of raiders)
-		Engine.QueryInterface(raider, IID_UnitAI)?.Attack(target, false, false);
+	{
+		const cmpUnitAI = Engine.QueryInterface(raider, IID_UnitAI);
+		if (!cmpUnitAI)
+			continue;
+		cmpUnitAI.Attack(target, false, false);
+		cmpUnitAI.Walk(position.x, position.y, true);
+	}
 	if (raiders.length)
 		WoikosNotify([player], "Hunter-gatherers are raiding the village!");
 };

@@ -661,6 +661,11 @@ them can be revisited. Sources for the numbers are in
   marriage improve it, attacking a forager worsens it a lot. A hostile band
   raids the village's livestock or people. Reason: the design's 'they may
   turn hostile to the player who takes most of their forest'.
+- **Hunter-gatherers and villagers fight on sight only when the band is
+  hostile** to that village. 0 A.D. makes gaia the enemy of every player, so
+  without this they shot every woodcutter who came near their camp and
+  villagers attacked them on sight, a war nobody chose that wiped villages
+  out in the autopilot runs. Raiders strike one target, then walk home.
 - **Exchanges at the camp** when someone of the village stands next to it:
   flint for grain, meat for pots; a friendly band gives a bride (an adult
   woman skilled in hunting and gathering) for a gift of food and pots, at most
