@@ -176,7 +176,8 @@ one lean-to hide of the founders' camp. Obstruction sizes for the templates: 7 Ã
 `textures/skins/skeletal/woikos/` are recoloured from 0 A.D. 0.28 textures (`germ/tunic_legwraps_01`,
 `germ/dress_female_01_01`, `germ/furs_01`, `hele/tunic_fur_01`); the child meshes, animations and heads
 (`meshes/skeletal/woikos`, `animation/woikos/child`, `meshes/props/woikos/child_*.pmd`) are scaled copies of
-0 A.D.'s `m_tunic_short`, `f_dress`, citizen and death animations and four head meshes. All are distributed
+0 A.D.'s `m_tunic_short`, `f_dress`, citizen and death animations and four head meshes; the clay-pit
+cursor (`textures/cursors/action-gather-pit.png`) is 0 A.D.'s rock cursor recoloured. All are distributed
 under CC-BY-SA 3.0, like 0 A.D.'s art. Nothing from 0 A.D.'s art is committed unchanged; the scripts read it
 from the installed game.
 
@@ -247,7 +248,12 @@ tools/build_art.py longhouse pen   # some of them
 tools/build_art.py --blend-dir /tmp/blends granary   # also keep the .blend scenes to look at
 # or one model by hand:
 blender -b --factory-startup --python tools/blender/longhouse.py -- --out mod/art
+tools/build_cursors.py             # cursors vanilla lacks: action-gather-pit (rock cursor tinted clay)
 ```
+
+Every resource subtype needs an `art/textures/cursors/action-gather-<subtype>` cursor (png + hotspot
+txt): the GUI asks for it when a selected gatherer points at the resource, and a missing one crashes
+the engine in SDL right after logging `Can't load hotspot for cursor`.
 
 The driver starts Blender with a minimal `PATH`: with a Python virtualenv
 first on `PATH`, Blender picks that interpreter's standard library and dies

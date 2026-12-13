@@ -6,6 +6,7 @@
 var g_WoikosHarnessTour = {
 	"stops": [
 		{ "owner": 1, "className": "Person" },
+		{ "owner": 1, "className": "Child" },
 		{ "owner": 1, "className": "Longhouse" },
 		{ "owner": 1, "className": "Camp" },
 		{ "owner": 1, "className": "Field" },
@@ -16,6 +17,7 @@ var g_WoikosHarnessTour = {
 	],
 	"settings": undefined,
 	"next": 0,
+	"round": 0,
 	"lastStop": 0,
 
 	"onTick": function()
@@ -32,17 +34,21 @@ var g_WoikosHarnessTour = {
 		{
 			const stop = this.stops[this.next];
 			this.next = (this.next + 1) % this.stops.length;
+			if (this.next == 0)
+				++this.round;
 			const found = Engine.GuiInterfaceCall("WoikosHarnessFind", stop);
 			if (!found.length)
 				continue;
-			const entity = found[Math.floor(found.length / 2)];
+			// A different entity of the kind on each round: each can break in its own way (a girl's head).
+			const entity = found[this.round % found.length];
 			const state = GetEntityState(entity);
 			if (!state || !state.position)
 				continue;
 			g_Selection.reset();
-			g_Selection.addList([entity], true, true);
+			// Not quiet: a click plays the selection sound, which can break on its own.
+			g_Selection.addList([entity], false, true);
 			Engine.CameraMoveTo(state.position.x, state.position.z);
-			print("[TOUR] " + stop.className + " " + entity + "\n");
+			print("[TOUR] " + stop.className + " " + entity + " " + state.template + "\n");
 			return;
 		}
 	}
