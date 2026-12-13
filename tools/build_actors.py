@@ -398,7 +398,7 @@ def write_children() -> None:
         heads / "child_female.xml",
         head_actor(
             [
-                ("Hair-Bun", "props/woikos/child_head_dudette_head_a.dae"),
+                ("Hair-Bun", "props/woikos/child_dudette_head_a.dae"),
                 ("Hair-Long", "props/woikos/child_head_boudicca.dae"),
                 ("Hair-Short", "props/woikos/child_head_female_d.dae"),
             ],

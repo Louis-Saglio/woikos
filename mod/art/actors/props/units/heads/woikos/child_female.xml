@@ -3,7 +3,7 @@
   <castshadow/>
   <group>
     <variant frequency="1" name="Hair-Bun">
-      <mesh>props/woikos/child_head_dudette_head_a.dae</mesh>
+      <mesh>props/woikos/child_dudette_head_a.dae</mesh>
     </variant>
     <variant frequency="1" name="Hair-Long">
       <mesh>props/woikos/child_head_boudicca.dae</mesh>
