@@ -688,6 +688,14 @@ them can be revisited. Sources for the numbers are in
 ### Victory
 
 - **Target** = 1.5 / (number of players) x 40 people/km2 x map area, at least
-  20; hold it for 15 years in a row. The 40 people/km2 is a placeholder until
-  the carrying capacity is measured with the autopilot as the design plans.
+  20; hold it for 15 years in a row. First measurement with the autopilot
+  (one village alone on a normal map of 2.4 km2, three seeds, 160 years):
+  two villages grew from 7 to 140-150 people in about 120 years (2-2.5 % a
+  year), then fell back to about 100 and held there; flint ran out first
+  (stone stock at zero, tools worn, work slowed), then room, as longhouses
+  rotted faster than they were rebuilt. That is about 40-45 people/km2
+  sustained, so 40 stays. The third village never grew past nine people and
+  died out around year 75 after losing its fertile women: with seven founders
+  chance still decides some games, and a player can marry women in from a
+  hunter-gatherer band, which the autopilot does not do.
 - A village whose people are all dead is defeated.
