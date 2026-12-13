@@ -1,0 +1,107 @@
+{
+	"_doc": "Mesolithic hunter-gatherers living on the map: a band camping in the forest, moving its camp every few years, hunting game around it. Each village has an attitude in [0, 1] towards the band (0 hostile, 1 friendly). Distances in metres, rates per year.",
+	"Band": {
+		"_doc": "Size: people in the band; lost members are replaced at ReplaceRate a year (newcomers from other bands). Range: the band's hunting and roaming ground around its camp. A band takes GamePerPerson wild animals per person a year within Range. It moves its camp after MoveYears (drawn) to a forest spot MoveDistance away, at least VillageDistance from any village structure.",
+		"Camp": "gaia/woikos/forager_camp",
+		"Person": "gaia/woikos/forager",
+		"Size": [
+			6,
+			8
+		],
+		"ReplaceRate": 0.3,
+		"Range": 300,
+		"GamePerPerson": 0.25,
+		"Game": [
+			"red_deer",
+			"boar",
+			"aurochs"
+		],
+		"MoveYears": [
+			5,
+			9
+		],
+		"MoveDistance": [
+			200,
+			500
+		],
+		"VillageDistance": 250,
+		"RoamRange": 50
+	},
+	"Attitude": {
+		"_doc": "Every village starts at Start. Each year: minus Pressure per village structure within the band's Range, then back towards Start by Recovery. Trades and marriages add Trade and Marriage; each forager wounded by a village's people takes off Attack. Below Hostile the band raids that village: with probability RaidChance a year, RaidSize of its people attack the village's nearest livestock or people. Wary (between Hostile and Friendly) bands trade but give no brides.",
+		"Start": 0.6,
+		"Pressure": 0.04,
+		"Recovery": 0.04,
+		"Trade": 0.05,
+		"Marriage": 0.1,
+		"Attack": 0.25,
+		"Hostile": 0.25,
+		"Friendly": 0.55,
+		"RaidChance": 0.5,
+		"RaidSize": 3,
+		"RaidRange": 500
+	},
+	"Exchange": {
+		"_doc": "Deals a village can make at the band's camp when one of its people stands within Reach of it. Give: what the village hands over; Get: what it receives. Hunter-gatherers bring meat and hides, flint from outcrops they know, and wild-plant food; they want grain and pots.",
+		"Reach": 40,
+		"Deals": [
+			{
+				"Name": "Flint for grain",
+				"Give": {
+					"food": 60
+				},
+				"Get": {
+					"stone": 40
+				}
+			},
+			{
+				"Name": "Meat for pots",
+				"Give": {
+					"clay": 30
+				},
+				"Get": {
+					"food": 90
+				}
+			}
+		]
+	},
+	"Marriage": {
+		"_doc": "A young woman of the band marries into the village for a bride gift, when the band is friendly; at most one marriage per band every Cooldown years. She arrives skilled in the band's activities.",
+		"Give": {
+			"food": 120,
+			"clay": 40
+		},
+		"Cooldown": 6,
+		"Age": [
+			16,
+			22
+		],
+		"Skills": {
+			"hunt": 0.8,
+			"gather": 0.8,
+			"fell": 0.4,
+			"herd": 0.1,
+			"farm": 0.05,
+			"build": 0.3,
+			"quarry": 0.5
+		}
+	},
+	"Names": [
+		"Aska",
+		"Bria",
+		"Duna",
+		"Elka",
+		"Hira",
+		"Ivi",
+		"Kala",
+		"Lume",
+		"Mira",
+		"Nasu",
+		"Oda",
+		"Rika",
+		"Sela",
+		"Tavi",
+		"Ulla",
+		"Vena"
+	]
+}

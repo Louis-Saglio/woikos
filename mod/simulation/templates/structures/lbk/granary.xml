@@ -13,7 +13,7 @@
     </Resources>
   </Cost>
   <Footprint>
-    <Square width="7.0" depth="7.0"/>
+    <Square width="5.5" depth="5.5"/>
     <Height>5.0</Height>
   </Footprint>
   <Health>
@@ -28,7 +28,7 @@
     <Icon>structures/farmstead.png</Icon>
   </Identity>
   <Obstruction>
-    <Static width="6.0" depth="6.0"/>
+    <Static width="4.6" depth="4.6"/>
   </Obstruction>
   <ResourceDropsite>
     <Types>food</Types>
@@ -43,8 +43,8 @@
     <Range>20</Range>
   </Vision>
   <VisualActor>
-    <Actor>structures/celts/farmstead.xml</Actor>
-    <FoundationActor>structures/fndn_3x3.xml</FoundationActor>
+    <Actor>structures/woikos/granary.xml</Actor>
+    <FoundationActor>structures/fndn_2x2.xml</FoundationActor>
   </VisualActor>
   <WoikosStore>
     <Capacity>600</Capacity>

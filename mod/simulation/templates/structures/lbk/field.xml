@@ -30,8 +30,8 @@
     <Actor>structures/plot_field_temp.xml</Actor>
   </VisualActor>
   <WoikosField>
-    <MinFertility>0.35</MinFertility>
-    <Depletion>0.0006</Depletion>
+    <MinFertility>0.5</MinFertility>
+    <Depletion>0.00015</Depletion>
     <Manure>0.02</Manure>
     <ManureRange>45</ManureRange>
     <MaxManure>0.15</MaxManure>

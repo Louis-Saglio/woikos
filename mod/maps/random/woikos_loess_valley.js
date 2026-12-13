@@ -104,6 +104,22 @@ export function* generateMap()
 		createArea(new ClumpPlacer(diskArea(12), 0.8, 0.3, Infinity, playerPositions[playerID]),
 			[new TileClassPainter(clPlayer), new TileClassPainter(clClearing)]);
 
+	// Hunter-gatherer camps: small clearings deep in the plateau forest, far from the founders.
+	const bandCamps = [];
+	const clBand = g_Map.createTileClass();
+	for (let i = 0; i < Math.max(1, Math.round(km2 / 3)); ++i)
+		for (let attempt = 0; attempt < 200; ++attempt)
+		{
+			const point = new Vector2D(randIntExclusive(20, size - 20), randIntExclusive(20, size - 20));
+			if (distance[point.x][point.y] < floodplainWidth + slopeWidth + 10 ||
+				playerIDs.some(playerID => playerPositions[playerID].distanceTo(point) < 75) ||
+				bandCamps.some(camp => camp.distanceTo(point) < 100))
+				continue;
+			bandCamps.push(point);
+			createArea(new ClumpPlacer(diskArea(4), 0.9, 0.5, Infinity, point), [new TileClassPainter(clBand), new TileClassPainter(clClearing)]);
+			break;
+		}
+
 	// A few natural clearings on the plateau (windthrow, beaver meadows).
 	createAreas(new ClumpPlacer(diskArea(9), 0.6, 0.2, Infinity),
 		new TileClassPainter(clClearing),
@@ -190,8 +206,11 @@ export function* generateMap()
 	}
 	yield 65;
 
+	for (const camp of bandCamps)
+		g_Map.placeEntityPassable("gaia/woikos/forager_camp", 0, camp, randomAngle());
+
 	// Springs on the plateau; flint on the plateau; clay on the floodplain.
-	const awayFromPlayers = avoidClasses(clPlayer, 20, clRiver, 2, clResource, 12);
+	const awayFromPlayers = avoidClasses(clPlayer, 20, clRiver, 2, clResource, 12, clBand, 6);
 	const placeScattered = (entity, count, constraints) =>
 		createObjectGroups(new SimpleGroup([new SimpleObject(entity, 1, 1, 0, 0)], false, clResource),
 			0, constraints, count, 100);

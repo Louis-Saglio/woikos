@@ -21,6 +21,11 @@
 				"lifespan": woikos.house.lifespan,
 				"rotten": woikos.house.rotten ? translate(", rotten") : ""
 			}));
+		else if (woikos.band)
+			g_WoikosSetSecondary(sprintf(translate("%(people)s people — %(mood)s"), {
+				"people": woikos.band.people,
+				"mood": woikos.band.mood ? translate(g_WoikosMoodNames[woikos.band.mood]) : ""
+			}));
 		else if (woikos.field)
 			g_WoikosSetSecondary(sprintf(translate("Fertility %(fertility)s%%, yield %(yield)s%%"), {
 				"fertility": Math.round(100 * woikos.field.fertility),
@@ -28,6 +33,12 @@
 			}));
 	};
 }
+
+const g_WoikosMoodNames = {
+	"hostile": markForTranslation("hostile to your village"),
+	"wary": markForTranslation("wary of your village"),
+	"friendly": markForTranslation("friendly to your village")
+};
 
 const g_WoikosStageNames = {
 	"female": {

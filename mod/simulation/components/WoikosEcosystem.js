@@ -3,6 +3,8 @@
  * to what their habitat carries, move in herds, avoid villages, and wolves
  * that hunt them.
  *
+ * Hunter-gatherer bands (WoikosBand) are part of it too.
+ *
  * Every plant and animal is settled once a game year, in the calendar slice
  * of its entity id, so the yearly work is spread over the year. Nothing here
  * is an abstract map grid: the state of the ecosystem is the entities
@@ -32,6 +34,41 @@ WoikosEcosystem.prototype.Init = function()
 	this.herds = {};
 	this.nextHerd = 1;
 	this.ticks = 0;
+	this.events = this.NewEvents();
+	this.lastEvents = undefined;
+	// Hunter-gatherer band camps (WoikosBand).
+	this.bands = [];
+	// Wild species -> animals the map carries (habitat survey) and animals on it.
+	this.capacity = {};
+	this.population = {};
+};
+
+WoikosEcosystem.prototype.AddBand = function(entity)
+{
+	this.bands.push(entity);
+};
+
+WoikosEcosystem.prototype.RemoveBand = function(entity)
+{
+	this.bands = this.bands.filter(band => band != entity);
+};
+
+WoikosEcosystem.prototype.GetBands = function()
+{
+	return this.bands;
+};
+
+/**
+ * Counts of the year's animal events by species, for the census.
+ */
+WoikosEcosystem.prototype.NewEvents = function()
+{
+	return { "births": {}, "deaths": {}, "killed": {}, "hunted": {}, "immigrants": {} };
+};
+
+WoikosEcosystem.prototype.CountEvent = function(event, species, count = 1)
+{
+	this.events[event][species] = (this.events[event][species] ?? 0) + count;
 };
 
 WoikosEcosystem.prototype.AddPlant = function(entity)
@@ -133,9 +170,15 @@ WoikosEcosystem.prototype.Settle = function(slice, slices)
 			this.SettleAnimal(+key);
 
 	if (slice == 0)
+	{
 		this.NewYear();
+		this.SurveyHabitat();
+	}
 	if (slice == 1)
 		this.Immigrate();
+	if (slice == 2)
+		for (const band of this.bands.slice())
+			Engine.QueryInterface(band, IID_WoikosBand)?.Settle();
 
 	const interval = WoikosData("ecosystem").HerdCheckInterval;
 	for (const key of Object.keys(this.herds))
@@ -162,6 +205,41 @@ WoikosEcosystem.prototype.NewYear = function()
 		herd.fed = needed ? Math.min(1, herd.eaten / needed) : 1;
 		herd.eaten = 0;
 	}
+	this.lastEvents = this.events;
+	this.events = this.NewEvents();
+};
+
+/**
+ * Surveys the map's habitat: how many animals of each wild species it
+ * carries, from the tree cover sampled on a grid, and how many there are.
+ * Wild births depend on the whole map's room for the species, so that the
+ * populations settle at what the land carries; where animals live within the
+ * map is left to their movements (herds disperse from crowded places).
+ */
+WoikosEcosystem.prototype.SurveyHabitat = function()
+{
+	const animals = WoikosData("ecosystem").Animals;
+	const step = WoikosData("ecosystem").Habitat.SurveyStep;
+	const size = WoikosMapSize();
+	const circular = Engine.QueryInterface(SYSTEM_ENTITY, IID_RangeManager).GetLosCircular();
+	const centre = WoikosMapCentre();
+	const cellKm2 = step * step / 1e6;
+	const capacity = {};
+	for (const species in animals)
+		if (!animals[species].Domestic)
+			capacity[species] = 0;
+	for (let x = step / 2; x < size; x += step)
+		for (let z = step / 2; z < size; z += step)
+		{
+			const point = new Vector2D(x, z);
+			if (circular && point.distanceTo(centre) > size / 2 || WoikosHeightAboveWater(point) < 0)
+				continue;
+			const cover = this.GetTreeCover(point);
+			for (const species in capacity)
+				capacity[species] += animals[species].Density * cellKm2 * WoikosInterpolate(animals[species].Habitat, cover);
+		}
+	this.capacity = capacity;
+	this.population = this.CountAnimals();
 };
 
 // Plants
@@ -317,18 +395,25 @@ WoikosEcosystem.prototype.SettleAnimal = function(entity)
 		death += (1 - fed) * data.Predator.StarvationDeath;
 	if (randBool(Math.min(1, death)))
 	{
+		this.CountEvent("deaths", cmpAnimal.GetSpecies());
 		Engine.DestroyEntity(entity);
 		return;
 	}
 
-	const capacity = this.GetCapacity(data, position);
-	const crowd = this.CountConspecifics(entity, cmpAnimal.GetSpecies(), position, data.DensityRadius);
-	const room = capacity > 0 ? Math.max(0, 1 - crowd / capacity) : 0;
+	// Livestock: room on the pasture around it; wild animals: room on the map.
+	const species = cmpAnimal.GetSpecies();
+	const localCapacity = this.GetCapacity(data, position);
+	const crowd = this.CountConspecifics(entity, species, position, data.DensityRadius);
+	let room;
+	if (data.Domestic)
+		room = localCapacity > 0 ? Math.max(0, 1 - crowd / localCapacity) : 0;
+	else
+		room = this.capacity[species] > 0 ? Math.max(0, 1 - (this.population[species] ?? 0) / this.capacity[species]) : 0;
 	const births = WoikosRandomCount(data.Birth * this.GetClimateFactor("Breeding") * fed * room);
 	for (let i = 0; i < births; ++i)
 		this.GiveBirth(entity, cmpAnimal, position);
 
-	if (!data.Domestic && herd && herd.members[0] == entity && crowd > capacity)
+	if (!data.Domestic && herd && herd.members[0] == entity && crowd > localCapacity)
 		this.MoveHerd(cmpAnimal.GetHerd(), position, WoikosData("ecosystem").Dispersal.MinDistance, WoikosData("ecosystem").Dispersal.MaxDistance);
 };
 
@@ -362,6 +447,7 @@ WoikosEcosystem.prototype.GiveBirth = function(parent, cmpParent, position)
 	const young = WoikosSpawn(pickRandom(data.Templates), point, owner);
 	if (young == INVALID_ENTITY)
 		return;
+	this.CountEvent("births", cmpParent.GetSpecies());
 
 	const herdId = cmpParent.GetHerd();
 	const herd = this.herds[herdId];
@@ -424,6 +510,7 @@ WoikosEcosystem.prototype.Immigrate = function()
 		}
 		if (!members.length)
 			continue;
+		this.CountEvent("immigrants", species, members.length);
 		const herdId = this.NewHerd(species, members);
 		const centre = WoikosMapCentre();
 		const inward = Vector2D.add(entry, Vector2D.sub(centre, entry).normalize().mult(200));
@@ -491,7 +578,12 @@ WoikosEcosystem.prototype.Hunt = function(herdId, herd, predator, leaderPosition
 	{
 		herd.prey = this.FindPrey(predator, leaderPosition);
 		if (herd.prey == INVALID_ENTITY)
+		{
+			// Nothing in reach: the hungry pack ranges further.
+			if (this.IsIdle(herd.members[0]))
+				this.MoveHerd(herdId, leaderPosition, predator.HuntRange, 2 * predator.HuntRange);
 			return false;
+		}
 	}
 
 	const preyPosition = WoikosPosition(herd.prey);
@@ -543,6 +635,7 @@ WoikosEcosystem.prototype.Kill = function(herd, prey, preyPosition)
 {
 	const predator = WoikosData("ecosystem").Animals[herd.species].Predator;
 	herd.prey = INVALID_ENTITY;
+	this.CountEvent("killed", Engine.QueryInterface(prey, IID_WoikosAnimal).GetSpecies());
 	Engine.QueryInterface(prey, IID_Health).Kill();
 
 	const appetite = predator.FoodPerYear * herd.members.length - herd.eaten;
@@ -564,7 +657,13 @@ WoikosEcosystem.prototype.Kill = function(herd, prey, preyPosition)
  */
 WoikosEcosystem.prototype.GetCensus = function()
 {
-	const census = { "plants": {}, "animals": {}, "herds": Object.keys(this.herds).length };
+	const census = {
+		"plants": {},
+		"animals": {},
+		"capacity": this.capacity,
+		"herds": Object.keys(this.herds).length,
+		"lastYear": this.lastEvents
+	};
 	for (const bucket of this.plants)
 		for (const key in bucket)
 		{

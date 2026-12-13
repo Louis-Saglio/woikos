@@ -19,6 +19,12 @@
 const WOIKOS_AUTOPILOT = {
 	"longhouse": "structures/lbk/longhouse",
 	"field": "structures/lbk/field",
+	"camp": "structures/lbk/camp",
+	// Build a longhouse when free room falls below this, or a house nears its rot.
+	"minFreeRoom": 6,
+	"rotWarningYears": 5,
+	// A work camp goes up next to a resource this far from every dropsite.
+	"campDistance": 70,
 	"farmersPerField": 4,
 	"buildersPerFoundation": 4,
 	// Gather rate of a farmer, food per second, before skill and fertility.
@@ -76,6 +82,8 @@ Trigger.prototype.WoikosAutopilotSurvey = function(player, state)
 		"fields": [],
 		"foundations": [],
 		"damaged": [],
+		"ageing": 0,
+		"dropsites": [],
 		"livestock": [],
 		"resources": QueryPlayerIDInterface(player).GetResourceCounts(),
 		"state": QueryPlayerIDInterface(player, IID_WoikosVillage).GetState()
@@ -102,6 +110,8 @@ Trigger.prototype.WoikosAutopilotSurvey = function(player, state)
 		}
 		if (Engine.QueryInterface(entity, IID_WoikosField))
 			village.fields.push(entity);
+		if (Engine.QueryInterface(entity, IID_ResourceDropsite))
+			village.dropsites.push(entity);
 		const cmpHouse = Engine.QueryInterface(entity, IID_WoikosHouse);
 		if (cmpHouse && cmpHouse.GetState().room > 0)
 		{
@@ -111,6 +121,9 @@ Trigger.prototype.WoikosAutopilotSurvey = function(player, state)
 			const cmpHealth = Engine.QueryInterface(entity, IID_Health);
 			if (cmpHealth && cmpHealth.GetHitpoints() < 0.75 * cmpHealth.GetMaxHitpoints())
 				village.damaged.push(entity);
+			const house = cmpHouse.GetState();
+			if (house.age > house.lifespan - WOIKOS_AUTOPILOT.rotWarningYears)
+				village.ageing += house.room;
 		}
 	}
 	if (!state.home && village.homes.length)
@@ -121,7 +134,7 @@ Trigger.prototype.WoikosAutopilotSurvey = function(player, state)
 
 Trigger.prototype.WoikosAutopilotIsBuilding = function(village, template)
 {
-	return village.foundations.some(entity =>
+	return village.foundations.some(entity => entity == INVALID_ENTITY ||
 		Engine.QueryInterface(SYSTEM_ENTITY, IID_TemplateManager).GetCurrentTemplateName(entity) == "foundation|" + template);
 };
 
@@ -151,7 +164,7 @@ Trigger.prototype.WoikosAutopilotBuild = function(player, village)
 {
 	const state = village.state;
 	const campOnly = !village.longhouses.length;
-	const needRoom = state.room - state.population < 4 || campOnly;
+	const needRoom = state.room - village.ageing - state.population < WOIKOS_AUTOPILOT.minFreeRoom || campOnly;
 	if (needRoom && !this.WoikosAutopilotIsBuilding(village, WOIKOS_AUTOPILOT.longhouse) &&
 		this.WoikosAutopilotCanAfford(village, WOIKOS_AUTOPILOT.longhouse))
 		this.WoikosAutopilotConstruct(player, village, WOIKOS_AUTOPILOT.longhouse, 25, 160, [-Math.PI / 4, Math.PI * 3 / 4]);
@@ -235,25 +248,31 @@ Trigger.prototype.WoikosAutopilotWantedJobs = function(village)
 	for (const house of village.damaged)
 		wanted.push({ "job": "build:" + house, "count": 2 });
 
-	// Enough farmers to eat first; the margin comes after the materials.
+	// Enough farmers to eat first, fewer while the stores are full; the
+	// margin comes after the materials.
 	const fieldSlots = village.fields.length * WOIKOS_AUTOPILOT.farmersPerField;
-	const farmers = Math.min(fieldSlots, this.WoikosAutopilotFarmersNeeded(village));
-	const moreFarmers = Math.min(fieldSlots, this.WoikosAutopilotFarmersNeeded(village, WOIKOS_AUTOPILOT.foodMargin));
+	const stocked = village.resources.food > 1.5 * village.state.foodNeed;
+	const farmers = Math.min(fieldSlots, this.WoikosAutopilotFarmersNeeded(village, stocked ? 0.6 : 1));
+	const moreFarmers = Math.min(fieldSlots, this.WoikosAutopilotFarmersNeeded(village, stocked ? 0.8 : WOIKOS_AUTOPILOT.foodMargin));
 	wanted.push({ "job": "farm", "count": farmers });
-
-	const costs = Engine.QueryInterface(SYSTEM_ENTITY, IID_TemplateManager).GetTemplate(WOIKOS_AUTOPILOT.longhouse).Cost.Resources;
-	const short = type => Math.max(0, +(costs[type] ?? 0) - village.resources[type]);
 	if (village.resources.stone < WOIKOS_AUTOPILOT.minStone)
-		wanted.push({ "job": "stone", "count": 1 });
-	if (short("timber"))
-		wanted.push({ "job": "timber", "count": Math.min(4, Math.ceil(short("timber") / 60)) });
-	if (short("clay"))
-		wanted.push({ "job": "clay", "count": 2 });
-	if (short("wood") || village.resources.wood < +(costs.wood ?? 0) + WOIKOS_AUTOPILOT.woodReserve)
-		wanted.push({ "job": "wood", "count": 2 });
+		wanted.push({ "job": "stone", "count": village.resources.stone < WOIKOS_AUTOPILOT.minStone / 3 ? 2 : 1 });
+
+	// Materials of the next longhouse (and wood for fields), most lacking first.
+	const costs = Engine.QueryInterface(SYSTEM_ENTITY, IID_TemplateManager).GetTemplate(WOIKOS_AUTOPILOT.longhouse).Cost.Resources;
+	const reserve = { "wood": WOIKOS_AUTOPILOT.woodReserve };
+	const lacking = ["timber", "clay", "wood"]
+		.map(type => ({ "type": type, "share": Math.max(0, 1 - village.resources[type] / (+(costs[type] ?? 0) + (reserve[type] ?? 0))) }))
+		.filter(entry => entry.share > 0)
+		.sort((a, b) => b.share - a.share);
+	for (const entry of lacking)
+		wanted.push({ "job": entry.type, "count": Math.max(1, Math.round(3 * entry.share)) });
+
 	if (moreFarmers > farmers)
 		wanted.push({ "job": "farm", "count": moreFarmers });
-	wanted.push({ "job": "food", "count": Infinity });
+	// Whoever is left: gathering while the stores are low, timber otherwise
+	// (the next houses and repairs always need it).
+	wanted.push({ "job": stocked ? "timber" : "food", "count": Infinity });
 	return wanted;
 };
 
@@ -340,8 +359,40 @@ Trigger.prototype.WoikosAutopilotOrder = function(player, village, worker, job)
 		"stone": ["stone.rock"]
 	}[job];
 	const target = this.WoikosAutopilotFindResource(player, village, types);
-	if (target !== undefined)
-		ProcessCommand(player, { "type": "gather", "entities": [worker], "target": target, "queued": false });
+	if (target === undefined)
+		return;
+	ProcessCommand(player, { "type": "gather", "entities": [worker], "target": target, "queued": false });
+	if (job != "farm")
+		this.WoikosAutopilotCampNear(player, village, target);
+};
+
+/**
+ * Puts up a work camp next to a resource far from every dropsite.
+ */
+Trigger.prototype.WoikosAutopilotCampNear = function(player, village, target)
+{
+	const position = WoikosPosition(target);
+	if (!position || this.WoikosAutopilotIsBuilding(village, WOIKOS_AUTOPILOT.camp) ||
+		!this.WoikosAutopilotCanAfford(village, WOIKOS_AUTOPILOT.camp) ||
+		village.dropsites.some(dropsite => WoikosPosition(dropsite)?.distanceTo(position) < WOIKOS_AUTOPILOT.campDistance))
+		return;
+	const spot = this.WoikosAutopilotFindSpot(player, WOIKOS_AUTOPILOT.camp, position, 8, 40, [0]);
+	if (!spot)
+		return;
+	ProcessCommand(player, {
+		"type": "construct",
+		"template": WOIKOS_AUTOPILOT.camp,
+		"x": spot.x,
+		"z": spot.z,
+		"angle": spot.angle,
+		"actorSeed": 0,
+		"entities": [village.workers[0]],
+		"autorepair": true,
+		"autocontinue": true,
+		"queued": false
+	});
+	// Count it at once, so that the next orders of this update do not place another.
+	village.foundations.push(INVALID_ENTITY);
 };
 
 /**

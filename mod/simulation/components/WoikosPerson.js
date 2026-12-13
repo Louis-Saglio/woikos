@@ -113,6 +113,7 @@ WoikosPerson.prototype.TakeOver = function(previous)
 
 WoikosPerson.prototype.GetId = function() { return this.id; };
 WoikosPerson.prototype.GetName = function() { return this.name; };
+WoikosPerson.prototype.SetName = function(name) { this.name = name; };
 WoikosPerson.prototype.GetMother = function() { return this.mother; };
 WoikosPerson.prototype.GetBase = function() { return this.template.Base; };
 WoikosPerson.prototype.GetSex = function() { return this.template.Sex; };

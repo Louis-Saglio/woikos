@@ -18,6 +18,9 @@
 			if (cmp)
 				woikos[key] = cmp.GetState();
 		}
+		const cmpBand = Engine.QueryInterface(ent, IID_WoikosBand);
+		if (cmpBand)
+			woikos.band = cmpBand.GetState(player);
 		const cmpPlant = Engine.QueryInterface(ent, IID_WoikosPlant);
 		if (cmpPlant)
 			woikos.plant = { "species": cmpPlant.GetSpecies(), "stage": cmpPlant.GetStage() };

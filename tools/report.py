@@ -36,7 +36,13 @@ def ecosystem_line(census):
         f"{species}={sum(stages.values())}({'/'.join(str(stages.get(s, 0)) for s in ('sapling', 'young', 'mature', 'dead'))})"
         for species, stages in sorted(plants.items()))
     animal_text = " ".join(f"{k}={v}" for k, v in sorted(census.get("animals", {}).items()))
-    return f"plants {plant_text} | animals {animal_text} | herds {census.get('herds', 0)}"
+    line = f"plants {plant_text} | animals {animal_text} | herds {census.get('herds', 0)}"
+    events = census.get("lastYear")
+    if events:
+        line += " | " + " ".join(
+            f"{event} " + ",".join(f"{k}:{v}" for k, v in sorted(counts.items()))
+            for event, counts in events.items() if counts)
+    return line
 
 
 def main():

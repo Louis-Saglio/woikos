@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A Mesolithic hunter-gatherer: elm bow, microlith-tipped arrows. Defends the band. -->
+<Entity parent="template_unit_infantry_ranged_archer">
+  <Attack>
+    <Ranged>
+      <Damage>
+        <Hack>0</Hack>
+        <Pierce>6</Pierce>
+        <Crush>0</Crush>
+      </Damage>
+      <MaxRange>45</MaxRange>
+    </Ranged>
+  </Attack>
+  <Builder disable=""/>
+  <Cost disable=""/>
+  <Health>
+    <Max>70</Max>
+  </Health>
+  <Identity>
+    <Civ>gaia</Civ>
+    <GenericName>Hunter-gatherer</GenericName>
+    <Tooltip>One of the band. Hunts game in the forest around the camp.</Tooltip>
+    <Classes datatype="tokens">Forager -ConquestCritical</Classes>
+    <Icon>units/brit/infantry_javelineer.png</Icon>
+  </Identity>
+  <Loot disable=""/>
+  <Promotion disable=""/>
+  <ResourceGatherer disable=""/>
+  <UnitAI>
+    <DefaultStance>defensive</DefaultStance>
+    <CanGuard>false</CanGuard>
+    <CanPatrol>false</CanPatrol>
+  </UnitAI>
+  <Vision>
+    <Range>40</Range>
+  </Vision>
+  <VisualActor>
+    <Actor>units/britons/infantry_javelinist_b.xml</Actor>
+  </VisualActor>
+  <WoikosForager/>
+</Entity>

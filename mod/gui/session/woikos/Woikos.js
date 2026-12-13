@@ -14,5 +14,6 @@ var g_Woikos = {
 		this.lastRefresh = now;
 		g_WoikosVillagePanel.update();
 		g_WoikosRolePanel.update();
+		g_WoikosBandPanel.update();
 	}
 };

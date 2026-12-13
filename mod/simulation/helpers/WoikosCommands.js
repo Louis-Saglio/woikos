@@ -16,3 +16,21 @@ g_Commands["woikos-set-role"] = function(player, cmd, data)
 			cmpPerson.Become(cmpPerson.GetStage(), cmd.role);
 	}
 };
+
+/**
+ * Makes a deal with a hunter-gatherer band.
+ * cmd: { "type": "woikos-band-trade", "band": camp entity, "deal": index }
+ */
+g_Commands["woikos-band-trade"] = function(player, cmd, data)
+{
+	Engine.QueryInterface(cmd.band, IID_WoikosBand)?.Trade(player, cmd.deal);
+};
+
+/**
+ * Asks a hunter-gatherer band for a bride.
+ * cmd: { "type": "woikos-band-marry", "band": camp entity }
+ */
+g_Commands["woikos-band-marry"] = function(player, cmd, data)
+{
+	Engine.QueryInterface(cmd.band, IID_WoikosBand)?.Marry(player);
+};

@@ -60,10 +60,10 @@
 		}
 	},
 	"Famine": {
-		"_doc": "When the year's food ratio is below SevereRatio, people starve in a fixed order (youngest children, then elders, then the rest): the number of deaths is Lethality x missing share x population. Below WorkPenaltyRatio, work slows by WorkPenalty.",
+		"_doc": "When the year's food ratio is below SevereRatio, people starve in a fixed order (youngest children, then elders, then the rest): the number of deaths is Lethality x missing share x population. Work output stays intact (design: famine must not spiral faster than a player can react); WorkPenaltyRatio can bring back a slowdown below that ratio.",
 		"SevereRatio": 0.75,
 		"Lethality": 0.5,
-		"WorkPenaltyRatio": 0.5,
+		"WorkPenaltyRatio": 0,
 		"WorkPenalty": 0.7,
 		"ChildMortalityBonus": 0.1
 	},

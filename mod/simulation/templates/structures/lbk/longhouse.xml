@@ -69,8 +69,8 @@
     <Range>40</Range>
   </Vision>
   <VisualActor>
-    <Actor>structures/celts/longhouse.xml</Actor>
-    <FoundationActor>structures/fndn_2x7.xml</FoundationActor>
+    <Actor>structures/woikos/longhouse.xml</Actor>
+    <FoundationActor>structures/woikos/fndn_longhouse.xml</FoundationActor>
   </VisualActor>
   <WoikosHouse>
     <Room>10</Room>

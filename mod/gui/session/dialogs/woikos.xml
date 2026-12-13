@@ -12,6 +12,18 @@
 		<object name="woikosVillageText" type="text" style="ModernLeftLabelText" size="8 4 100%-8 100%-4" ghost="true"/>
 	</object>
 
+	<object name="woikosBandPanel" type="image" sprite="color: 0 0 0 110" size="50%-210 100%-232 50%+210 100%-192" hidden="true">
+		<object name="woikosBandButton[0]" type="button" style="StoneButton" size="4 6 140 34" tooltip_style="sessionToolTipBottomBold">
+			<object name="woikosBandButtonText[0]" type="text" style="ModernLabelText" ghost="true"/>
+		</object>
+		<object name="woikosBandButton[1]" type="button" style="StoneButton" size="142 6 278 34" tooltip_style="sessionToolTipBottomBold">
+			<object name="woikosBandButtonText[1]" type="text" style="ModernLabelText" ghost="true"/>
+		</object>
+		<object name="woikosBandButton[2]" type="button" style="StoneButton" size="280 6 416 34" tooltip_style="sessionToolTipBottomBold">
+			<object name="woikosBandButtonText[2]" type="text" style="ModernLabelText" ghost="true"/>
+		</object>
+	</object>
+
 	<object name="woikosRolePanel" type="image" sprite="color: 0 0 0 110" size="50%-110 100%-232 50%+110 100%-192" hidden="true">
 		<object type="text" style="ModernLeftLabelText" size="6 0 70 100%" ghost="true">Weapon</object>
 		<object name="woikosRoleButton[0]" type="button" style="iconButton" size="70 4 102 36" tooltip_style="sessionToolTipBottomBold">
