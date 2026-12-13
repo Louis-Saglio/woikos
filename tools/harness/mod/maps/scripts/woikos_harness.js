@@ -21,7 +21,6 @@ Trigger.prototype.WoikosHarnessReport = function()
 	const climate = Engine.QueryInterface(SYSTEM_ENTITY, IID_WoikosClimate).GetState();
 	const report = {
 		"year": cmpCalendar.GetYear(),
-		"calendarTicks": cmpCalendar.ticks,
 		"climate": climate ? climate.name : undefined,
 		"census": Engine.QueryInterface(SYSTEM_ENTITY, IID_WoikosEcosystem).GetCensus(),
 		"villages": villages
