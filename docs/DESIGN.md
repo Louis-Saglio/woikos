@@ -579,11 +579,11 @@ them can be revisited. Sources for the numbers are in
   brings in about 90-150 food a year depending on skill, fertility and the
   walk to the stores, so one farmer feeds four to five people. Reason: the
   autopilot showed that at two to three people per farmer the founders starve
-  within two generations whatever the allocation; ethnography gives
-  garden-farmers a similar surplus.
-- **Adolescence starts at 10**: children help from then on (LBK children's
-  graves already carry tools around that age), which also lets a young
-  village recover from a bad decade.
+  within two generations whatever the allocation. This is a gameplay value:
+  the game's compressed year has no measured equivalent.
+- **Adolescence starts at 10**: children in farming societies take on real
+  work from about that age (a general ethnographic observation, not an LBK
+  measurement), and it lets a young village recover from a bad decade.
 - **Births**: a fertile woman (16-40) gives birth with probability 1/3.2 a
   year (a completed fertility of about 7.5, Galeta & Bruzek's estimate for
   the LBK), scaled down when last year's food ratio was short, and only
@@ -645,7 +645,9 @@ them can be revisited. Sources for the numbers are in
   villages the forest holds steady (oak and lime within 1 %).
 - **Hazel needs light**: it takes only where at most one canopy tree stands
   within 6 m, so it lives on forest edges and in clearings and spreads where
-  people open the forest, as pollen diagrams show for the LBK.
+  people open the forest. The research brief calls hazel a shade-tolerant
+  understory shrub: it survives under the canopy but bears few nuts there,
+  and the game only models nut-bearing hazel.
 - **Floods kill saplings on low ground** (less than 2 m above the river, more
   in wet phases). Reason: without it the forest closed over the whole map,
   floodplain included; with it the floodplain stays a wet meadow (aurochs,
