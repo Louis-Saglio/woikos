@@ -7,6 +7,12 @@
  * A shot is {"name", "x", "z", "yaw", "pitch", "zoom", "height"}: the camera
  * pivots around the ground point (x, z) raised by `height` metres, `zoom`
  * metres away, looking down `pitch` degrees; `yaw` is in degrees.
+ *
+ * A shot may carry `orders`, given when the shot starts, to show units at work:
+ * {"unit": tag, "type": "gather|attack|repair|walk", "target": tag | undefined,
+ *  "x": .., "z": ..}, where tags are the `tag` fields of the scene's items
+ * (entity ids follow the items' order, from 150), and `settle` (ms) replacing
+ * the default wait before the screenshot.
  */
 var g_WoikosArtPreview = {
 	"params": undefined,
@@ -14,6 +20,8 @@ var g_WoikosArtPreview = {
 	"shot": -1,
 	"shotStart": 0,
 	"reported": false,
+	"ordered": -1,
+	"ids": undefined,
 	"warmupMs": 4000,
 	"settleMs": 2500,
 	"holdMs": 1500,
@@ -41,8 +49,13 @@ var g_WoikosArtPreview = {
 
 		const shots = this.params.shots;
 		const shot = shots[this.shot];
+		if (this.ordered != this.shot)
+		{
+			this.ordered = this.shot;
+			this.giveOrders(shot);
+		}
 		this.apply(shot);
-		if (!this.reported && now - this.shotStart > this.settleMs)
+		if (!this.reported && now - this.shotStart > (shot.settle ?? this.settleMs))
 		{
 			print("[ARTPREVIEW] shot " + shot.name + "\n");
 			this.reported = true;
@@ -57,6 +70,41 @@ var g_WoikosArtPreview = {
 				print("[ARTPREVIEW] done\n");
 				Engine.Exit(0);
 			}
+		}
+	},
+
+	/** Entity ids of the items, by tag: the map script places them in order from id 150. */
+	"idOf": function(tag)
+	{
+		if (!this.ids)
+		{
+			this.ids = {};
+			this.params.items.forEach((item, i) => {
+				if (item.tag)
+					this.ids[item.tag] = 150 + i;
+			});
+		}
+		return this.ids[tag];
+	},
+
+	"giveOrders": function(shot)
+	{
+		for (const order of shot.orders || [])
+		{
+			const cmd = { "type": order.type, "entities": [this.idOf(order.unit)], "queued": false };
+			if (order.type == "walk")
+			{
+				cmd.x = order.x;
+				cmd.z = order.z;
+			}
+			else
+			{
+				cmd.target = this.idOf(order.target);
+				if (order.type == "attack")
+					cmd.allowCapture = false;
+			}
+			Engine.PostNetworkCommand(cmd);
+			print("[ARTPREVIEW] order " + JSON.stringify(cmd) + "\n");
 		}
 	},
 

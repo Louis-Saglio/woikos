@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<variant name="Base" frequency="1">
+  <animations>
+    <animation file="woikos/child/idle_relax_m.dae" name="Idle" speed="100"/>
+    <animation file="woikos/child/walk_relax_m.dae" name="Walk" speed="25"/>
+    <animation file="woikos/child/run.dae" name="Run" speed="5" id="run1"/>
+    <animation file="woikos/child/run.dae" name="Run" speed="6" id="run2"/>
+    <animation file="woikos/child/run.dae" name="Run" speed="7" id="run3"/>
+  </animations>
+</variant>

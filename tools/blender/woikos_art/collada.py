@@ -23,6 +23,7 @@ from xml.sax.saxutils import escape
 
 import numpy as np
 
+
 MAX_VERTICES = 65535
 
 
@@ -57,7 +58,7 @@ def mesh_to_arrays(obj) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]
         positions, normals, uv_out, triangles = [], [], [], []
         for tri in mesh.loop_triangles:
             corner_ids = []
-            for loop, vertex in zip(tri.loops, tri.vertices):
+            for loop, vertex in zip(tri.loops, tri.vertices, strict=True):
                 p, n, t = verts[vertex], corner_normals[loop], uvs[loop]
                 key = (*np.round(p, 5), *np.round(n, 3), *np.round(t, 5))
                 if key not in welded:
@@ -78,7 +79,8 @@ def _float_source(source_id: str, values: np.ndarray, params: str) -> str:
     accessor_params = "".join(f'<param name="{p}" type="float"/>' for p in params)
     return (
         f'<source id="{source_id}"><float_array id="{source_id}-array" count="{values.size}">{flat}</float_array>'
-        f'<technique_common><accessor source="#{source_id}-array" count="{len(values)}" stride="{stride}">{accessor_params}'
+        f'<technique_common><accessor source="#{source_id}-array" count="{len(values)}" stride="{stride}">'
+        f"{accessor_params}"
         "</accessor></technique_common></source>"
     )
 
@@ -112,7 +114,7 @@ def write_dae(obj, path: Path, material: str = "woikos") -> dict:
 <library_visual_scenes><visual_scene id="Scene"><node id="{name}" name="{name}"><instance_geometry url="#{gid}"><bind_material><technique_common><instance_material symbol="{material}" target="#{material}"/></technique_common></bind_material></instance_geometry></node></visual_scene></library_visual_scenes>
 <scene><instance_visual_scene url="#Scene"/></scene>
 </COLLADA>
-"""
+"""  # noqa: E501
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(xml, encoding="utf-8")
     return {"vertices": len(positions), "triangles": len(triangles)}

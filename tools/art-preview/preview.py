@@ -31,7 +31,12 @@ import sys
 import time
 from pathlib import Path
 
+
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import scenes  # noqa: E402  (people at work: scenes.py)
+
+
 REPO = HERE.parent.parent
 SCRATCH = Path(os.environ.get("TMPDIR", Path.home() / ".hermes/cache/scratch")) / "woikos-art-preview"
 MAP_CENTRE = 256.0  # metres; the map is 128 tiles of 4 m
@@ -51,6 +56,10 @@ SHOTS = {
     "side": {"relative": True, "yaw": 90, "pitch": 18, "zoom": 48, "look_at": (0, 0, 2.5)},
     "corner": {"relative": True, "yaw": 35, "pitch": 28, "zoom": 45, "look_at": (0, -4, 2)},
     "top": {"yaw": 0, "pitch": 80, "zoom": 60, "look_at": (0, 0, 0)},
+    # Rows of people (--row): the camera looks along +Z at figures facing it; `zoom` is the row's width times 1.2.
+    "row": {"yaw": 0, "pitch": 8, "zoom": 12, "look_at": (0, 0, 1.0)},
+    "row_close": {"yaw": 0, "pitch": 4, "zoom": 8, "look_at": (0, 0, 1.2)},
+    "row_back": {"yaw": 180, "pitch": 4, "zoom": 8, "look_at": (0, 0, 1.2)},
 }
 
 # Per-model presets: actor, where the scale units stand (x, z relative to the model) and default shots.
@@ -74,6 +83,24 @@ PRESETS = {
         "shots": ["overview", "front", "corner", "back"],
         "scale": 0.3,  # camera distances relative to the longhouse's
     },
+    "forager_camp": {
+        "actor": "structures/woikos/forager_camp.xml",
+        "units": [(0.0, -3.0), (-1.5, 0.6), (2.0, 4.2)],
+        "shots": ["overview", "corner", "front", "top"],
+        "scale": 0.3,
+    },
+    "founders_camp": {
+        "actor": "structures/woikos/founders_camp.xml",
+        "units": [(0.0, -3.5), (-1.2, 0.8), (2.5, 4.0)],
+        "shots": ["overview", "corner", "front", "top"],
+        "scale": 0.34,
+    },
+    "work_camp": {
+        "actor": "structures/woikos/work_camp.xml",
+        "units": [(0.0, -2.2), (1.4, 1.4)],
+        "shots": ["overview", "corner", "front", "top"],
+        "scale": 0.25,
+    },
     "longhouse_frame": {
         "actor": "structures/woikos/fndn_longhouse.xml",
         "units": [(1.0, -15.5), (-6.5, -6.0)],
@@ -93,7 +120,15 @@ def isolated_env(home: Path) -> dict:
     return env
 
 
-def install_mods(home: Path, items: list, shots: list, art_dir: Path, hold_ms: int, show_gui: bool) -> None:
+def install_mods(
+    home: Path,
+    items: list,
+    shots: list,
+    art_dir: Path,
+    hold_ms: int,
+    show_gui: bool,
+    templates: dict[str, str] | None = None,
+) -> None:
     """Fresh mods folder: copy of the Woikos art + the preview mod with this run's scene."""
     mods = home / ".local/share/0ad/mods"
     shutil.rmtree(mods, ignore_errors=True)
@@ -101,11 +136,25 @@ def install_mods(home: Path, items: list, shots: list, art_dir: Path, hold_ms: i
     art_mod.mkdir(parents=True)
     shutil.copytree(art_dir, art_mod / "art")
     (art_mod / "mod.json").write_text(
-        json.dumps({"name": "woikos-art", "version": "0.1.0", "label": "Woikos art", "description": "Woikos art tree under test.", "dependencies": ["0ad=0.28.0"]})
+        json.dumps(
+            {
+                "name": "woikos-art",
+                "version": "0.1.0",
+                "label": "Woikos art",
+                "description": "Woikos art tree under test.",
+                "dependencies": ["0ad=0.28.0"],
+            }
+        )
     )
     preview_mod = mods / "woikos-art-preview"
     shutil.copytree(HERE / "mod", preview_mod)
-    (preview_mod / "simulation/data/woikos_art_preview.json").write_text(json.dumps({"items": items, "shots": shots, "holdMs": hold_ms, "showGui": show_gui}, indent=1))
+    for name, xml in (templates or {}).items():  # templates of a scene (scenes.py)
+        path = preview_mod / "simulation/templates" / f"{name}.xml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(xml)
+    (preview_mod / "simulation/data/woikos_art_preview.json").write_text(
+        json.dumps({"items": items, "shots": shots, "holdMs": hold_ms, "showGui": show_gui}, indent=1)
+    )
 
 
 def compress(path: Path) -> None:
@@ -113,12 +162,29 @@ def compress(path: Path) -> None:
     from PIL import Image
 
     image = Image.open(path).convert("RGB").resize((1280, 720), Image.LANCZOS)
-    image.quantize(colors=160, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(path, optimize=True)
+    image.quantize(colors=160, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(
+        path, optimize=True
+    )
+
+
+def process_tree(pid: int) -> set[int]:
+    """The process and its descendants: the engine re-launches itself when it restarts into the
+    selected mods, so the window may belong to a child of the process we started."""
+    found, todo = {pid}, [pid]
+    while todo:
+        pgrep = subprocess.run(["pgrep", "-P", str(todo.pop())], capture_output=True, text=True, check=False)
+        children = pgrep.stdout.split()
+        for child in map(int, children):
+            if child not in found:
+                found.add(child)
+                todo.append(child)
+    return found
 
 
 def find_client(pid: int) -> dict | None:
     out = subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True, check=True).stdout
-    return next((c for c in json.loads(out) if c["pid"] == pid), None)
+    tree = process_tree(pid)
+    return next((c for c in json.loads(out) if c["pid"] in tree), None)
 
 
 def place_window(pid: int, width: int, height: int) -> tuple[int, int, int, int] | None:
@@ -130,6 +196,12 @@ def place_window(pid: int, width: int, height: int) -> tuple[int, int, int, int]
     """
     client = find_client(pid)
     if client is None:
+        known = subprocess.run(["hyprctl", "clients", "-j"], capture_output=True, text=True, check=False).stdout
+        print(
+            f"[preview] no window for pid tree {sorted(process_tree(pid))}; "
+            f"clients: {[(c['pid'], c['class']) for c in json.loads(known)]}",
+            file=sys.stderr,
+        )
         return None
     win = f'window = "address:{client["address"]}"'
     for call in (
@@ -137,18 +209,22 @@ def place_window(pid: int, width: int, height: int) -> tuple[int, int, int, int]
         f"hl.dsp.window.resize({{ x = {width}, y = {height}, {win} }})",
         f"hl.dsp.window.move({{ x = 40, y = 60, {win} }})",
     ):
-        result = subprocess.run(["hyprctl", "dispatch", call], capture_output=True, text=True)
+        result = subprocess.run(["hyprctl", "dispatch", call], capture_output=True, text=True, check=False)
         if "ok" not in result.stdout:
-            print(f"[preview] hyprctl dispatch {call}: {result.stdout.strip()} {result.stderr.strip()}", file=sys.stderr)
-    previous = None
-    for _ in range(20):  # wait until the game has re-created its viewport at the new size
+            print(
+                f"[preview] hyprctl dispatch {call}: {result.stdout.strip()} {result.stderr.strip()}", file=sys.stderr
+            )
+    previous = last_seen = None
+    for _ in range(30):  # wait until the game has re-created its viewport at the new size
         time.sleep(0.4)
         client = find_client(pid)
         geometry = (*client["at"], *client["size"]) if client else None
         if geometry == previous and client and client["floating"]:
             return geometry
         previous = geometry
-    return previous
+        last_seen = geometry or last_seen
+    print(f"[preview] window did not settle (last seen {last_seen})", file=sys.stderr)
+    return last_seen
 
 
 def main() -> int:
@@ -156,25 +232,60 @@ def main() -> int:
     ap.add_argument("model", nargs="?", help=f"preset name: {', '.join(PRESETS)}")
     ap.add_argument("--actor", help="actor path relative to art/actors (overrides the preset)")
     ap.add_argument("--shots", help=f"comma-separated shots among {', '.join(SHOTS)}")
+    ap.add_argument(
+        "--scene",
+        choices=sorted(scenes.SCENES),
+        help="real units at work, in a fight or walking (scenes.py), instead of a static model",
+    )
+    ap.add_argument("--stations", type=int, help="only the first N stations of a --scene")
+    ap.add_argument(
+        "--row",
+        nargs="+",
+        metavar="ACTOR",
+        help="line up these actors (paths under art/actors, or templates with a '|') facing the camera, "
+        "instead of the preset's model",
+    )
+    ap.add_argument("--spacing", type=float, default=2.2, help="metres between the actors of a --row")
+    ap.add_argument(
+        "--scale",
+        type=float,
+        help="camera distance factor relative to a longhouse shot (small subjects: 0.05-0.3; default: the preset's)",
+    )
     ap.add_argument("--units", type=int, help="how many scale units to place (default: the preset's)")
-    ap.add_argument("--extra", action="append", default=[], metavar="TEMPLATE@X,Z", help="more entities, offsets in metres from the model (repeatable)")
-    ap.add_argument("--angle", type=float, default=3 * math.pi / 4, help="rotation of the model about the vertical axis, radians (default: the game's default placement angle)")
+    ap.add_argument(
+        "--extra",
+        action="append",
+        default=[],
+        metavar="TEMPLATE@X,Z",
+        help="more entities, offsets in metres from the model (repeatable)",
+    )
+    ap.add_argument(
+        "--angle",
+        type=float,
+        default=3 * math.pi / 4,
+        help="rotation of the model about the vertical axis, radians (default: the game's default placement angle)",
+    )
     ap.add_argument("--out", type=Path, default=REPO / "docs/art", help="screenshot directory")
     ap.add_argument("--art", type=Path, default=REPO / "mod/art", help="art tree under test")
     ap.add_argument("--size", default="1600x900", help="window size")
-    ap.add_argument("--hold-ms", type=int, default=1500, help="how long every shot stays up after its screenshot signal")
+    ap.add_argument(
+        "--hold-ms", type=int, default=1500, help="how long every shot stays up after its screenshot signal"
+    )
     ap.add_argument("--show-gui", action="store_true", help="keep the game's interface in the screenshots")
     ap.add_argument("--full-size", action="store_true", help="keep screenshots at the window's size, uncompressed")
     ap.add_argument("--keep-open", action="store_true", help="do not exit after the last shot (kill the game yourself)")
     args = ap.parse_args()
 
     preset = PRESETS.get(args.model or "", {"actor": None, "units": [(1.5, 8.0)], "shots": ["overview", "corner"]})
+    if args.row:
+        preset = {"actor": args.row[0], "units": [], "shots": ["row", "row_close"], "scale": 1.0}
+        args.angle = math.pi  # facing the camera, which looks along +Z
     actor = args.actor or preset["actor"]
-    if not actor:
-        ap.error("give a preset name or --actor")
-    name = args.model or Path(actor).stem
-    shot_names = args.shots.split(",") if args.shots else preset["shots"]
-    unit_spots = preset["units"][: args.units] if args.units is not None else preset["units"]
+    if not actor and not args.scene:
+        ap.error("give a preset name, --actor, --row or --scene")
+    name = args.model or (Path(actor).stem if actor else "scene")
+    shot_names = args.shots.split(",") if args.shots else preset.get("shots", [])
+    unit_spots = preset.get("units", [])[: args.units] if args.units is not None else preset.get("units", [])
 
     c = MAP_CENTRE
     # The engine draws a model turned by (rotation + pi): see docs/ART.md. `world` maps a
@@ -185,8 +296,27 @@ def main() -> int:
         return x * math.cos(phi) + z * math.sin(phi), -x * math.sin(phi) + z * math.cos(phi)
 
     items = [{"template": f"actor|{actor}", "x": c, "z": c, "angle": args.angle, "player": 1}]
+    if args.row:
+        items = [
+            {
+                "template": a if "|" in a else f"actor|{a}",
+                "x": c + (i - (len(args.row) - 1) / 2) * args.spacing,
+                "z": c,
+                "angle": args.angle,
+                "player": 1,
+            }
+            for i, a in enumerate(args.row)
+        ]
     for x, z in preset.get("copies", []):
-        items.append({"template": f"actor|{actor}", "x": c + world(x, z)[0], "z": c + world(x, z)[1], "angle": args.angle, "player": 1})
+        items.append(
+            {
+                "template": f"actor|{actor}",
+                "x": c + world(x, z)[0],
+                "z": c + world(x, z)[1],
+                "angle": args.angle,
+                "player": 1,
+            }
+        )
     items += [
         {"template": SCALE_UNIT, "x": c + world(x, z)[0], "z": c + world(x, z)[1], "angle": 2.0 + i, "player": 1}
         for i, (x, z) in enumerate(unit_spots)
@@ -201,22 +331,52 @@ def main() -> int:
         lx, lz, ly = s.get("look_at", (0, 0, 0))
         wx, wz = world(lx, lz)
         yaw = s["yaw"] + (math.degrees(args.angle) + 180 if s.get("relative") else 0)
-        k = preset.get("scale", 1.0)  # small models: closer camera, look-at points scaled alike
+        k = (
+            args.scale if args.scale is not None else preset.get("scale", 1.0)
+        )  # small models: closer camera, look-at points scaled alike
         wx, wz = wx * k, wz * k
-        shots.append({"name": shot, "x": c + wx, "z": c + wz, "height": ly * k, "yaw": yaw, "pitch": s["pitch"], "zoom": s["zoom"] * k})
+        zoom = s["zoom"] * k
+        if args.row and shot == "row":
+            zoom = max(7.0, 1.3 * args.spacing * len(args.row))
+        shots.append(
+            {"name": shot, "x": c + wx, "z": c + wz, "height": ly * k, "yaw": yaw, "pitch": s["pitch"], "zoom": zoom}
+        )
 
+    templates: dict[str, str] = {}
+    players = 1
+    if args.scene:
+        items, shots, templates, players = scenes.SCENES[args.scene](args.stations)
+        name = args.scene
     home = SCRATCH / "home"
-    install_mods(home, items, shots, args.art, args.hold_ms, args.show_gui)
+    install_mods(home, items, shots, args.art, args.hold_ms, args.show_gui, templates)
     log_dir = home / ".local/state/0ad/log"
     shutil.rmtree(log_dir, ignore_errors=True)
     args.out.mkdir(parents=True, exist_ok=True)
 
     xres, yres = args.size.split("x")
     cmd = [
-        "stdbuf", "-oL", "pyrogenesis", "-autostart=random/woikos_art_preview", "-autostart-seed=1", "-autostart-size=128",
-        "-autostart-players=1", "-autostart-player=1", "-autostart-victory=endless", "-autostart-disable-replay", "-autostart-visibility=revealed",
-        "-mod=public", "-mod=woikos-art", "-mod=woikos-art-preview", "-nosound", "-conf=windowed:true",
-        f"-xres={xres}", f"-yres={yres}", "-conf=view.zoom.min:5", "-conf=view.height.min:1", "-conf=view.rotate.x.min:5", "-conf=view.rotate.x.max:89",
+        "stdbuf",
+        "-oL",
+        "pyrogenesis",
+        "-autostart=random/woikos_art_preview",
+        "-autostart-seed=1",
+        "-autostart-size=128",
+        f"-autostart-players={players}",
+        "-autostart-player=1",
+        "-autostart-victory=endless",
+        "-autostart-disable-replay",
+        "-autostart-visibility=revealed",
+        "-mod=public",
+        "-mod=woikos-art",
+        "-mod=woikos-art-preview",
+        "-nosound",
+        "-conf=windowed:true",
+        f"-xres={xres}",
+        f"-yres={yres}",
+        "-conf=view.zoom.min:5",
+        "-conf=view.height.min:1",
+        "-conf=view.rotate.x.min:5",
+        "-conf=view.rotate.x.max:89",
         "-conf=hidpi:false",
     ]
     print("[preview]", " ".join(cmd))
@@ -231,6 +391,9 @@ def main() -> int:
             m = re.search(r"\[ARTPREVIEW\] shot (\w+)", line)
             if m:
                 geometry = geometry or place_window(game.pid, int(xres), int(yres))
+            if m and m.group(1).startswith("_"):
+                continue  # a warm-up shot: no picture
+            if m:
                 geo = geometry
                 target = args.out / f"{name}_{m.group(1)}.png"
                 if geo is None:

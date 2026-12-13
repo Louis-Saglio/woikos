@@ -11,6 +11,7 @@ Engine.LoadLibrary("rmgen");
  * `angle` is the entity's rotation about the vertical axis in radians, as in
  * simulation templates (rmgen measures orientations from the X axis instead).
  * Templates starting with "actor|" show a bare actor, without any gameplay.
+ * Items are placed in order, so their entity ids run from 150 (the director relies on it).
  */
 export function* generateMap()
 {
@@ -21,6 +22,8 @@ export function* generateMap()
 	for (const item of params.items)
 		g_Map.placeEntityAnywhere(item.template, item.player ?? 1, new Vector2D(item.x, item.z).div(TERRAIN_TILE_SIZE),
 			Math.PI / 2 - (item.angle ?? 0));
+
+	yield 50;
 
 	return g_Map;
 }

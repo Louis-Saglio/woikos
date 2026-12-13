@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<variant file="biped/base_death_infantry.xml">
+  <animations>
+    <animation file="woikos/child/death_a.dae" name="Death" speed="60" id="death1"/>
+    <animation file="woikos/child/death_b.dae" name="Death" speed="60" id="death2"/>
+  </animations>
+</variant>

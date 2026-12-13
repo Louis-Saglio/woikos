@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<actor version="1">
+  <castshadow/>
+  <group>
+    <variant>
+      <mesh>skeletal/new/m_tunic_short.dae</mesh>
+      <props>
+        <prop attachpoint="head" actor="props/units/heads/woikos/farmer_male.xml"/>
+        <prop attachpoint="weapon_bow" actor="props/units/woikos/bow.xml"/>
+        <prop attachpoint="back" actor="props/units/woikos/quiver_back.xml"/>
+        <prop attachpoint="weapon_R" actor="props/units/weapons/arrow_back.xml"/>
+      </props>
+      <textures>
+        <texture file="default_norm.png" name="normTex"/>
+        <texture file="null_black.dds" name="specTex"/>
+      </textures>
+    </variant>
+  </group>
+  <group>
+    <variant frequency="1" name="lbk_tunic_01">
+      <textures>
+        <texture file="skeletal/woikos/lbk_tunic_01.png" name="baseTex"/>
+      </textures>
+    </variant>
+    <variant frequency="1" name="lbk_tunic_02">
+      <textures>
+        <texture file="skeletal/woikos/lbk_tunic_02.png" name="baseTex"/>
+      </textures>
+    </variant>
+    <variant frequency="1" name="lbk_tunic_03">
+      <textures>
+        <texture file="skeletal/woikos/lbk_tunic_03.png" name="baseTex"/>
+      </textures>
+    </variant>
+  </group>
+  <group>
+    <variant file="biped/base_archer_relax.xml"/>
+    <variant file="woikos/biped/carry_food_male.xml"/>
+    <variant file="woikos/biped/carry_wood_male.xml"/>
+    <variant file="woikos/biped/carry_timber_male.xml"/>
+    <variant file="woikos/biped/carry_stone_male.xml"/>
+    <variant file="woikos/biped/carry_clay_male.xml"/>
+    <variant file="woikos/biped/carry_meat_male.xml"/>
+    <variant file="woikos/biped/approach_tree.xml"/>
+    <variant file="woikos/biped/approach_grain.xml"/>
+    <variant file="woikos/biped/approach_rock.xml"/>
+    <variant file="woikos/biped/approach_pit.xml"/>
+    <variant file="woikos/biped/approach_meat.xml"/>
+    <variant file="biped/approach_fruit.xml"/>
+    <variant file="biped/approach_praise.xml"/>
+  </group>
+  <group>
+    <variant frequency="1" name="Idle"/>
+    <variant file="biped/attack_capture.xml"/>
+    <variant file="woikos/biped/attack_melee_knife.xml"/>
+    <variant file="biped/attack_ranged_archer.xml"/>
+    <variant file="woikos/biped/attack_slaughter.xml"/>
+    <variant file="woikos/biped/gather_tree.xml"/>
+    <variant file="woikos/biped/gather_grain.xml"/>
+    <variant file="woikos/biped/gather_rock.xml"/>
+    <variant file="woikos/biped/gather_pit.xml"/>
+    <variant file="woikos/biped/gather_meat.xml"/>
+    <variant file="biped/gather_fruit.xml"/>
+    <variant file="biped/gather_praise.xml"/>
+    <variant file="biped/build.xml"/>
+    <variant file="biped/build_farm.xml"/>
+    <variant file="biped/death_infantry.xml"/>
+  </group>
+  <material>player_trans_norm_spec.xml</material>
+</actor>

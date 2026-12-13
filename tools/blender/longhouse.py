@@ -24,15 +24,24 @@ import math
 import os
 import sys
 
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import numpy as np  # noqa: E402
+import numpy as np
+from woikos_art import materials
+from woikos_art.geometry import MeshBuilder
+from woikos_art.model import Decal, Model, main
+from woikos_art.parts import (
+    GabledRoof,
+    crossed_ridge_poles,
+    daub_wall,
+    gable_end,
+    gabled_roof,
+    plank_gable_end,
+    posts_along,
+)
+from woikos_art.texture import Atlas, Painted, fbm, hex_rgb, mix, smoothstep
 
-from woikos_art import materials  # noqa: E402
-from woikos_art.geometry import MeshBuilder, smooth_noise  # noqa: E402
-from woikos_art.parts import GabledRoof, crossed_ridge_poles, daub_wall, gable_end, gabled_roof, plank_gable_end, posts_along  # noqa: E402
-from woikos_art.model import Decal, Model, main  # noqa: E402
-from woikos_art.texture import Atlas, Painted, fbm, hex_rgb, mix, smoothstep  # noqa: E402
 
 # ------------------------------------------------------------------ dimensions (metres)
 HALF_LENGTH = 13.0  # end walls' outer faces at y = ±13
@@ -106,7 +115,11 @@ def paint_ground(h: int, w: int) -> tuple[Painted, np.ndarray]:
     # Pits: chains of overlapping ellipses, so that outlines are lumpy like real digging.
     pit = np.zeros((h, w))
     for k, side in enumerate((-1, 1)):
-        for centre_z, half_len, half_w, dx in [(-0.45, 0.55, 1.0, 0.0), (0.35, 0.5, 0.85, 0.35), (0.0, 1.0, 0.7, -0.15)]:
+        for centre_z, half_len, half_w, dx in [
+            (-0.45, 0.55, 1.0, 0.0),
+            (0.35, 0.5, 0.85, 0.35),
+            (0.0, 1.0, 0.7, -0.15),
+        ]:
             cz = centre_z * PIT_HALF_LENGTH[k] * 0.9
             ax, az = PIT_HALF_WIDTH[k] * half_w, PIT_HALF_LENGTH[k] * half_len
             dd = ((x - side * (PIT_X + dx)) / ax) ** 2 + ((z - cz) / az) ** 2 + (wobble2 - 0.5) * 0.5
@@ -124,8 +137,17 @@ def paint_ground(h: int, w: int) -> tuple[Painted, np.ndarray]:
 
 
 ROOF = GabledRoof(
-    ridge_z=RIDGE_Z, eave_x=EAVE_X, half_length=ROOF_HALF_LENGTH, wall_half_length=HALF_LENGTH, wall_x=WALL_X,
-    pitch_deg=45.0, thickness=THATCH, cells_y=ROOF_CELLS_Y, cells_x=ROOF_CELLS_X, tiles=4, ridge_width=0.85,
+    ridge_z=RIDGE_Z,
+    eave_x=EAVE_X,
+    half_length=ROOF_HALF_LENGTH,
+    wall_half_length=HALF_LENGTH,
+    wall_x=WALL_X,
+    pitch_deg=45.0,
+    thickness=THATCH,
+    cells_y=ROOF_CELLS_Y,
+    cells_x=ROOF_CELLS_X,
+    tiles=4,
+    ridge_width=0.85,
 )
 
 
@@ -137,7 +159,17 @@ def build_walls(b: MeshBuilder, atlas: Atlas) -> None:
         x_lo, x_hi = (WALL_X - 0.28, WALL_X + 0.22) if side > 0 else (-WALL_X - 0.22, -WALL_X + 0.28)
         b.box((x_lo, -HALF_LENGTH - 0.1, WALL_HEIGHT - 0.02), (x_hi, HALF_LENGTH + 0.1, PLATE_TOP), post_uv)
         # Wall posts every two metres, standing proud of the daub, plus corner posts.
-        posts_along(b, atlas, side * (WALL_X - 0.02), -HALF_LENGTH + 0.2, HALF_LENGTH - 0.2, 14, PLATE_TOP - 0.02, 0.17, seed=100 * (side + 2))
+        posts_along(
+            b,
+            atlas,
+            side * (WALL_X - 0.02),
+            -HALF_LENGTH + 0.2,
+            HALF_LENGTH - 0.2,
+            14,
+            PLATE_TOP - 0.02,
+            0.17,
+            seed=100 * (side + 2),
+        )
 
 
 def build_ends(b: MeshBuilder, atlas: Atlas) -> None:
@@ -148,9 +180,25 @@ def build_ends(b: MeshBuilder, atlas: Atlas) -> None:
     # ---- front (+Y): wattle and daub with a doorway
     gable_end(b, atlas, ROOF, y_in, y_out, 0.0, WALL_HEIGHT, WALL_X, region="daub", door=(d, DOOR_HEIGHT))
     # Door: dark recess, frame posts, lintel and a hide curtain (tinted by the owner's colour).
-    b.quad((-d, y_in, 0), (d, y_in, 0), (d, y_in, DOOR_HEIGHT), (-d, y_in, DOOR_HEIGHT), uv=atlas.uv("dark", 0.1, 0.1, 0.9, 0.9))
+    b.quad(
+        (-d, y_in, 0),
+        (d, y_in, 0),
+        (d, y_in, DOOR_HEIGHT),
+        (-d, y_in, DOOR_HEIGHT),
+        uv=atlas.uv("dark", 0.1, 0.1, 0.9, 0.9),
+    )
     for sx in (-1, 1):
-        b.post((sx * (d + 0.14), y_out + 0.06, 0.0), 2.28, 0.15, 8, post_uv, top_radius=0.13, cap=atlas.uv("dark", 0.2, 0.2, 0.8, 0.8), wobble=0.1, seed=900 + sx)
+        b.post(
+            (sx * (d + 0.14), y_out + 0.06, 0.0),
+            2.28,
+            0.15,
+            8,
+            post_uv,
+            top_radius=0.13,
+            cap=atlas.uv("dark", 0.2, 0.2, 0.8, 0.8),
+            wobble=0.1,
+            seed=900 + sx,
+        )
     b.box((-d - 0.32, y_in - 0.06, DOOR_HEIGHT), (d + 0.32, y_out + 0.14, DOOR_HEIGHT + 0.3), post_uv)
 
     def curtain(s: float, t: float) -> tuple[float, float, float]:
@@ -177,7 +225,12 @@ def build_mesh(atlas: Atlas) -> MeshBuilder:
 
 
 MODEL = Model(
-    name="longhouse", atlas_size=1024, regions=REGIONS, paint=paint, build=build_mesh, normal_strength=1.6,
+    name="longhouse",
+    atlas_size=1024,
+    regions=REGIONS,
+    paint=paint,
+    build=build_mesh,
+    normal_strength=1.6,
     decals=(Decal("longhouse_ground", DECAL_PIXELS, paint_ground, normal_strength=2.5),),
 )
 

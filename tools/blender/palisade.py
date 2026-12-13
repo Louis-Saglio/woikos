@@ -16,12 +16,14 @@ make a wall.
 import os
 import sys
 
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from woikos_art import materials  # noqa: E402
-from woikos_art.geometry import MeshBuilder, smooth_noise  # noqa: E402
-from woikos_art.model import Model, main  # noqa: E402
-from woikos_art.texture import Atlas  # noqa: E402
+from woikos_art import materials
+from woikos_art.geometry import MeshBuilder, smooth_noise
+from woikos_art.model import Model, main
+from woikos_art.texture import Atlas
+
 
 SPACING = 0.4
 ROW_X = 0.11  # the two rows stand at x = ±ROW_X
@@ -47,15 +49,36 @@ def build(atlas: Atlas) -> MeshBuilder:
     rows = [(-ROW_X, [SPACING * k + SPACING / 2 for k in range(-5, 5)]), (ROW_X, [SPACING * k for k in range(-5, 5)])]
     for r, (x, ys) in enumerate(rows):
         for k, y in enumerate(ys):
-            height = BASE_HEIGHT + 0.25 * (smooth_noise(y * 1.3, r * 5.0, seed=41)[()] + 0.3 * smooth_noise(y * 5.0, r, seed=42)[()])
+            height = BASE_HEIGHT + 0.25 * (
+                smooth_noise(y * 1.3, r * 5.0, seed=41)[()] + 0.3 * smooth_noise(y * 5.0, r, seed=42)[()]
+            )
             x_lean = x + 0.015 * smooth_noise(y * 2.0, r, seed=43)[()]
             seed = 20 * r + k
-            b.post((x_lean, y, 0.0), height, STAKE_RADIUS, 7, oak, top_radius=STAKE_RADIUS * 0.97, wobble=0.1, seed=seed)
-            b.post((x_lean, y, height), TIP_LENGTH, STAKE_RADIUS * 0.97, 7, tip, top_radius=0.03, cap=cap, wobble=0.1, seed=seed)
+            b.post(
+                (x_lean, y, 0.0), height, STAKE_RADIUS, 7, oak, top_radius=STAKE_RADIUS * 0.97, wobble=0.1, seed=seed
+            )
+            b.post(
+                (x_lean, y, height),
+                TIP_LENGTH,
+                STAKE_RADIUS * 0.97,
+                7,
+                tip,
+                top_radius=0.03,
+                cap=cap,
+                wobble=0.1,
+                seed=seed,
+            )
 
     # Two rails lashed along the inner (+x) side.
     for z in (0.95, 2.0):
-        b.beam((ROW_X + STAKE_RADIUS + 0.05, -2.0, z), (ROW_X + STAKE_RADIUS + 0.05, 2.0, z), 0.07, 6, atlas.uv("post", 0, 0, 1, 1), cap=cap)
+        b.beam(
+            (ROW_X + STAKE_RADIUS + 0.05, -2.0, z),
+            (ROW_X + STAKE_RADIUS + 0.05, 2.0, z),
+            0.07,
+            6,
+            atlas.uv("post", 0, 0, 1, 1),
+            cap=cap,
+        )
     return b
 
 

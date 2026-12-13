@@ -13,12 +13,14 @@ import math
 import os
 import sys
 
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from woikos_art import materials  # noqa: E402
-from woikos_art.geometry import MeshBuilder  # noqa: E402
-from woikos_art.model import Model, main  # noqa: E402
-from woikos_art.texture import Atlas  # noqa: E402
+from woikos_art import materials
+from woikos_art.geometry import MeshBuilder
+from woikos_art.model import Model, main
+from woikos_art.texture import Atlas
+
 
 HALF_LENGTH = 12.8  # outermost post rows of the walls end a little inside the end walls
 WALL_X = 3.3
@@ -48,7 +50,17 @@ def build(atlas: Atlas) -> MeshBuilder:
         for k, y in enumerate(ys):
             # Posts of a row differ a little in height and lean: they were set by hand.
             h = height * (1 + 0.03 * math.sin(k * 2.3 + r))
-            b.post((x + 0.03 * math.sin(k * 1.7 + r), y, 0.0), h, 0.17 if x else 0.2, 8, post_uv, top_radius=0.14, cap=cap, wobble=0.1, seed=10 * r + k)
+            b.post(
+                (x + 0.03 * math.sin(k * 1.7 + r), y, 0.0),
+                h,
+                0.17 if x else 0.2,
+                8,
+                post_uv,
+                top_radius=0.14,
+                cap=cap,
+                wobble=0.1,
+                seed=10 * r + k,
+            )
     # Cross beams tying the rows at three stations, and a ridge purlin resting on the middle row's head.
     for y in (ys[2], ys[7], ys[11]):
         b.beam((-WALL_X, y, 2.35), (WALL_X, y, 2.35), 0.1, 6, post_uv, cap=cap)
