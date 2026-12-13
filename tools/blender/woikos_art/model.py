@@ -41,6 +41,7 @@ class Model:
     build: Callable[[Atlas], MeshBuilder]  # returns the geometry; uses atlas.uv(...)
     normal_strength: float = 2.0
     decals: tuple["Decal", ...] = ()
+    texture: str | None = None  # stem of the atlas files when several models share one atlas (default: `name`)
 
 
 @dataclass
@@ -114,7 +115,7 @@ def main(model: Model | PropSet) -> None:
     atlas = Atlas(model.atlas_size, model.regions)
     if not args.no_textures:
         model.paint(atlas)
-        written = atlas.save(args.out / TEXTURE_DIR, model.name, model.normal_strength)
+        written = atlas.save(args.out / TEXTURE_DIR, model.texture or model.name, model.normal_strength)
         print(f"[woikos] textures: {', '.join(str(p) for p in written)}")
 
     builder = model.build(atlas)

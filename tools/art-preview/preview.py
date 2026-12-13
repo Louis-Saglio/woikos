@@ -81,6 +81,24 @@ PRESETS = {
         "shots": ["overview", "front", "corner", "back"],
         "scale": 0.3,  # camera distances relative to the longhouse's
     },
+    "forager_camp": {
+        "actor": "structures/woikos/forager_camp.xml",
+        "units": [(0.0, -3.0), (-1.5, 0.6), (2.0, 4.2)],
+        "shots": ["overview", "corner", "front", "top"],
+        "scale": 0.3,
+    },
+    "founders_camp": {
+        "actor": "structures/woikos/founders_camp.xml",
+        "units": [(0.0, -3.5), (-1.2, 0.8), (2.5, 4.0)],
+        "shots": ["overview", "corner", "front", "top"],
+        "scale": 0.34,
+    },
+    "work_camp": {
+        "actor": "structures/woikos/work_camp.xml",
+        "units": [(0.0, -2.2), (1.4, 1.4)],
+        "shots": ["overview", "corner", "front", "top"],
+        "scale": 0.25,
+    },
     "longhouse_frame": {
         "actor": "structures/woikos/fndn_longhouse.xml",
         "units": [(1.0, -15.5), (-6.5, -6.0)],

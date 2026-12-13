@@ -326,3 +326,92 @@ def feather(h: int, w: int, seed: int = 181) -> Painted:
     rgb = mix(hex_rgb("#5B4E40"), hex_rgb("#A89880"), barbs * 0.8)
     rgb = mix(rgb, hex_rgb("#D8CDB5"), quill)
     return Painted(np.clip(rgb, 0, 1), barbs * 0.5)
+
+
+# ------------------------------------------------------------------ camps
+
+
+def bark_sheet(h: int, w: int, seed: int = 191) -> Painted:
+    """Overlapping sheets of oak/birch bark laid as shingles: horizontal courses, grey-brown, curled edges.
+    v = 0 at the lower edge of the region."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    courses = 6
+    row = yy / h * courses
+    frac = row - np.floor(row)
+    shingle = smoothstep(0.0, 0.25, frac) * smoothstep(1.0, 0.7, frac) + 0.25  # darker where the course above overlaps
+    grain = fbm((h, w), beta=1.3, seed=seed, stretch=(1.0, 9.0))
+    patch = fbm((h, w), beta=2.6, seed=seed + 1)
+    rgb = mix(hex_rgb("#5C4A38"), hex_rgb("#9A8465"), np.clip(grain * 0.8 + patch * 0.5, 0, 1))
+    rgb *= (0.55 + 0.6 * np.clip(shingle, 0, 1))[..., None]
+    return Painted(np.clip(rgb, 0, 1), shingle * 2.5 + grain)
+
+
+def hearth_stones(h: int, w: int, seed: int = 201) -> Painted:
+    """Fire-cracked river cobbles, sooty on top: rounded pale-grey stones with dark mortar of ash."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    cells = 5
+    cy, cx = np.floor(yy / h * cells), np.floor(xx / w * cells)
+    rng = np.random.RandomState(seed)
+    jitter = rng.uniform(0.3, 0.7, (cells + 1, cells + 1, 2))
+    fy, fx = (yy / h * cells) % 1.0, (xx / w * cells) % 1.0
+    dy = fy - jitter[cy.astype(int), cx.astype(int), 0]
+    dx = fx - jitter[cy.astype(int), cx.astype(int), 1]
+    dome = np.clip(1 - (dx**2 + dy**2) * 5.0, 0, 1)
+    tone = fbm((h, w), beta=2.0, seed=seed + 1)
+    rgb = mix(hex_rgb("#6D6A62"), hex_rgb("#A6A094"), np.clip(tone * 1.1, 0, 1))
+    rgb = mix(hex_rgb("#2A241F"), rgb, smoothstep(0.0, 0.35, dome)[..., None])
+    soot = smoothstep(0.5, 0.0, _vertical_gradient(h)) * 0.4
+    rgb *= (1 - soot)[..., None]
+    return Painted(np.clip(rgb, 0, 1), dome * 4.0)
+
+
+def log_ends(h: int, w: int, seed: int = 211) -> Painted:
+    """Cut ends of logs: pale wood with dark growth rings round a centre."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    r = np.hypot(xx - w / 2, yy - h / 2) / (min(h, w) / 2)
+    rings = 0.5 + 0.5 * np.sin(r * 28 + 2 * fbm((h, w), beta=2.5, seed=seed))
+    rgb = mix(hex_rgb("#B79868"), hex_rgb("#8A6A40"), rings * 0.6)
+    rgb = mix(rgb, hex_rgb("#4B3622"), smoothstep(0.8, 1.0, r)[..., None])
+    return Painted(np.clip(rgb, 0, 1), rings * 0.6)
+
+
+def lbk_pot(h: int, w: int, seed: int = 221) -> Painted:
+    """Linear Pottery ware: a fine, dark-grey to buff clay with incised *linear bands* (the culture's name):
+    wavy double lines running round the belly, a row of dots between them.  u wraps round the pot."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    clay = fbm((h, w), beta=2.2, seed=seed)
+    rgb = mix(hex_rgb("#6B5A49"), hex_rgb("#A58B6A"), np.clip(clay * 1.2, 0, 1))
+    height = np.zeros((h, w))
+    for k, y0 in enumerate((0.32, 0.4, 0.62, 0.7)):
+        wave = y0 * h + np.sin(xx / w * 2 * math.pi * 6 + k) * h * 0.025
+        line = smoothstep(2.4, 0.4, np.abs(yy - wave))
+        rgb = mix(rgb, hex_rgb("#2B2118"), line[..., None] * 0.9)
+        height -= line * 2.0
+    dots = np.zeros((h, w))
+    for u in np.arange(0, w, w / 24):
+        dots += smoothstep(3.0, 1.0, np.hypot(xx - u, yy - 0.51 * h))
+    rgb = mix(rgb, hex_rgb("#2B2118"), np.clip(dots, 0, 1)[..., None] * 0.9)
+    height -= dots * 1.5
+    return Painted(np.clip(rgb, 0, 1), height + clay)
+
+
+def sack(h: int, w: int, seed: int = 231) -> Painted:
+    """Coarse bast / nettle-fibre cloth: a visible weave in warm grey-beige."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    weave = 0.5 + 0.25 * np.sin(xx * 0.9) + 0.25 * np.sin(yy * 0.9 + 1.0)
+    tone = fbm((h, w), beta=2.4, seed=seed)
+    rgb = mix(hex_rgb("#8E7C5E"), hex_rgb("#C9B994"), np.clip(0.3 * weave + 0.6 * tone, 0, 1))
+    return Painted(np.clip(rgb, 0, 1), weave * 1.2)
+
+
+def tanned_hide(h: int, w: int, seed: int = 241) -> Painted:
+    """Hide stretched and scraped, left with its hair in patches: warm brown with paler and darker blotches
+    (the untinted twin of `hide`)."""
+    fur = fbm((h, w), beta=1.4, seed=seed, stretch=(2.0, 1.0))
+    blotch = fbm((h, w), beta=3.0, seed=seed + 1)
+    rgb = mix(hex_rgb("#6A4D32"), hex_rgb("#B38E62"), np.clip(blotch * 1.2 - 0.1, 0, 1))
+    rgb = mix(rgb, hex_rgb("#E3D3B1"), smoothstep(0.7, 0.85, fur) * 0.35)
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    edge = smoothstep(0.1, 0.0, np.minimum(np.minimum(xx, w - 1 - xx) / w, np.minimum(yy, h - 1 - yy) / h))
+    rgb *= (1 - 0.35 * edge)[..., None]
+    return Painted(np.clip(rgb, 0, 1), fur * 1.2 - edge * 2.0)

@@ -73,7 +73,7 @@ def build(stations: list[Station], limit: int | None = None, first_x: float = 12
     span = (len(stations) - 1) * spacing
     shots.append({"name": "_warmup", "x": first_x + span / 2, "z": z, "height": 0, "yaw": 0, "pitch": 40, "zoom": span + 100, "settle": 9000})
     for i, st in enumerate(stations):
-        stem = st.actor.replace("/", "_").removesuffix(".xml")
+        stem = st.actor.removeprefix("units/woikos/").replace("/", "_").removesuffix(".xml")
         template = f"art_preview/{stem}_{st.kind}"
         templates[template] = template_xml(PARENTS[st.kind], st.actor)
         x = first_x + i * spacing
@@ -137,6 +137,7 @@ SCENES = {
             Station(W + "lbk/unarmed_female.xml", "worker", "walk", name="walk", settle=2500, zoom=9, yaw=90, walk_to=(140.0, CENTRE - 14.0)),
             Station(W + "lbk/bow_male.xml", "worker", "walk", name="walk", settle=2500, zoom=9, yaw=90, walk_to=(180.0, CENTRE - 14.0)),
             Station(W + "forager_female.xml", "worker", "walk", name="walk", settle=2500, zoom=9, yaw=90, walk_to=(220.0, CENTRE - 14.0)),
+            Station(W + "lbk/child_male.xml", "worker", "walk", name="walk", settle=2500, zoom=9, yaw=90, walk_to=(260.0, CENTRE - 14.0)),
         ],
         n,
     ),

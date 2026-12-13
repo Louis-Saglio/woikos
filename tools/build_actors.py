@@ -262,10 +262,55 @@ def write_units() -> None:
         xml_file(root / f"forager_{sex}.xml", unit_actor("forager", sex, "bow"))
 
 
+# --------------------------------------------------------------------------- children
+
+
+def write_children() -> None:
+    """Children: the adult skeleton scaled by tools/build_child.py (mesh, animations and heads), in the farmers'
+    clothes. They wander and play dead; they gather and fight nothing, so they only have the idle, walk,
+    run and death variants."""
+    heads = ART / "actors/props/units/heads/woikos"
+    male_faces = [(f"face-{c[-1]}", c) for c in MALE_FACES]
+    xml_file(heads / "child_male.xml", head_actor([("hair-long", "props/woikos/child_head_longhair.dae")], male_faces))
+    xml_file(
+        heads / "child_female.xml",
+        head_actor(
+            [("Hair-Bun", "props/woikos/child_head_dudette_head_a.dae"), ("Hair-Long", "props/woikos/child_head_boudicca.dae"), ("Hair-Short", "props/woikos/child_head_female_d.dae")],
+            FEMALE_FACES,
+        ),
+    )
+    for sex, letter in (("male", "m"), ("female", "f")):
+        idle = animation(f"woikos/child/idle_relax_{letter}.dae", "Idle", 100)
+        walk = animation(f"woikos/child/walk_relax_{letter}.dae", "Walk", 25 if letter == "m" else 22)
+        run = [animation("woikos/child/run.dae", "Run", 5 + i, id=f"run{i + 1}") for i in range(3)]
+        body = "\n    ".join([idle, walk, *run])
+        xml_file(VARIANTS / f"child_movement_{sex}.xml", f'<variant name="Base" frequency="1">\n  <animations>\n    {body}\n  </animations>\n</variant>\n')
+        mesh = "skeletal/woikos/child_m_tunic_short.dae" if sex == "male" else "skeletal/woikos/child_f_dress.dae"
+        look = LOOKS[("farmer", sex)]
+        skins = "".join(
+            f'    <variant frequency="1" name="{look.skins}_0{n}">\n      <textures>\n        <texture file="skeletal/woikos/{look.skins}_0{n}.png" name="baseTex"/>\n      </textures>\n    </variant>\n'
+            for n in (1, 2, 3)
+        )
+        xml_file(
+            ACTORS / f"units/woikos/lbk/child_{sex}.xml",
+            '<actor version="1">\n  <castshadow/>\n'
+            f'  <group>\n    <variant>\n      <mesh>{mesh}</mesh>\n      <props>\n        {prop("head", HEAD.format("child_" + sex))}\n      </props>\n'
+            '      <textures>\n        <texture file="default_norm.png" name="normTex"/>\n        <texture file="null_black.dds" name="specTex"/>\n      </textures>\n    </variant>\n  </group>\n'
+            f"  <group>\n{skins}  </group>\n"
+            f'  <group>\n    <variant file="woikos/biped/child_movement_{sex}.xml"/>\n  </group>\n'
+            '  <group>\n    <variant frequency="1" name="Idle"/>\n    <variant file="woikos/biped/child_death.xml"/>\n  </group>\n'
+            "  <material>player_trans_norm_spec.xml</material>\n</actor>\n",
+        )
+    deaths = [animation(f"woikos/child/death_{c}.dae", "Death", 60, id=f"death{i + 1}") for i, c in enumerate("ab")]
+    body = "\n    ".join(deaths)
+    xml_file(VARIANTS / "child_death.xml", f'<variant file="biped/base_death_infantry.xml">\n  <animations>\n    {body}\n  </animations>\n</variant>\n')
+
+
 def main() -> None:
     write_variants()
     write_heads()
     write_units()
+    write_children()
 
 
 if __name__ == "__main__":
