@@ -10,7 +10,10 @@
  *   2. decide how many people each job needs: builders, farmers, then the
  *      materials of the next longhouse and of repairs, then food or timber;
  *   3. keep people on their job, move the fewest people possible, and give
- *      orders only to people whose job changed or who stand idle.
+ *      orders only to people whose job changed or who stand idle;
+ *   4. deal with the nearest hunter-gatherer band that is not hostile: an
+ *      envoy stays at its camp to buy flint when stone runs short and to
+ *      ask for a bride when the village has few women of child-bearing age.
  *
  * State lives in plain objects on the Trigger component (serialisable).
  * Settings: simulation/data/woikos_autopilot.json (written by tools/run.py).
@@ -44,6 +47,13 @@ const WOIKOS_AUTOPILOT = {
 	"workersPerMaterial": 8,
 	"searchRange": 450,
 	"livestockRange": 30,
+	// Hunter-gatherers: a bride is asked for while fewer than this share of
+	// the village are women of child-bearing age (and fewer than minWomen);
+	// flint is bought while the stores hold a year of food beyond the price.
+	"brideShare": 0.15,
+	"minWomen": 3,
+	"tradesPerUpdate": 2,
+	"bandRange": 1500,
 	// Reserve kept for the next fields, on top of the longhouse cost.
 	"woodReserve": 60
 };
@@ -52,7 +62,7 @@ Trigger.prototype.WoikosAutopilotInit = function(settings)
 {
 	this.woikosAutopilot = {};
 	for (const player of settings.players)
-		this.woikosAutopilot[player] = { "jobs": {}, "home": undefined, "ticks": 0 };
+		this.woikosAutopilot[player] = { "jobs": {}, "home": undefined, "ticks": 0, "trades": 0, "brides": 0 };
 };
 
 Trigger.prototype.WoikosAutopilotUpdate = function()
@@ -72,6 +82,7 @@ Trigger.prototype.WoikosAutopilotPlay = function(player, state)
 	this.WoikosAutopilotBuild(player, village);
 	const wanted = this.WoikosAutopilotWantedJobs(village);
 	this.WoikosAutopilotAssign(player, state, village, wanted);
+	this.WoikosAutopilotDeal(player, state, village);
 	if (state.ticks % 10 == 0)
 		this.WoikosAutopilotLog(player, state, village, wanted);
 	if (state.ticks % 5 == 0)
@@ -141,6 +152,7 @@ Trigger.prototype.WoikosAutopilotSurvey = function(player, state)
 	if (!state.home && village.homes.length)
 		state.home = WoikosPosition(village.homes[0]);
 	village.home = state.home;
+	village.band = village.home && this.WoikosAutopilotFindBand(player, village.home);
 	return village;
 };
 
@@ -275,6 +287,8 @@ Trigger.prototype.WoikosAutopilotWantedJobs = function(village)
 	const food = village.resources.food;
 	const fieldSlots = village.fields.length * WOIKOS_AUTOPILOT.farmersPerField;
 	wanted.push({ "job": "farm", "count": Math.min(fieldSlots, this.WoikosAutopilotFarmersNeeded(village)) });
+	if (village.band !== undefined && (this.WoikosAutopilotWantsFlint(village) || this.WoikosAutopilotWantsBride(village)))
+		wanted.push({ "job": "band:" + village.band, "count": 1 });
 
 	for (const foundation of village.foundations)
 		wanted.push({ "job": "build:" + foundation, "count": WOIKOS_AUTOPILOT.buildersPerFoundation });
@@ -415,6 +429,14 @@ Trigger.prototype.WoikosAutopilotOrder = function(player, village, worker, job)
 		ProcessCommand(player, { "type": "repair", "entities": [worker], "target": +job.slice(6), "autocontinue": true, "queued": false });
 		return;
 	}
+	if (job.startsWith("band:"))
+	{
+		const camp = WoikosPosition(+job.slice(5));
+		const spot = camp && WoikosRandomPointAround(camp, 10, 20);
+		if (spot)
+			ProcessCommand(player, { "type": "walk", "entities": [worker], "x": spot.x, "z": spot.y, "queued": false });
+		return;
+	}
 	const types = {
 		"farm": ["food.grain"],
 		"food": ["food.fruit"],
@@ -480,6 +502,80 @@ Trigger.prototype.WoikosAutopilotFindResource = function(player, village, types)
 };
 
 /**
+ * The nearest hunter-gatherer camp within reach that is not hostile.
+ */
+Trigger.prototype.WoikosAutopilotFindBand = function(player, home)
+{
+	let best;
+	let bestDistance = WOIKOS_AUTOPILOT.bandRange;
+	for (const camp of Engine.QueryInterface(SYSTEM_ENTITY, IID_WoikosEcosystem).GetBands())
+	{
+		const position = WoikosPosition(camp);
+		const distance = position && position.distanceTo(home);
+		if (distance < bestDistance && Engine.QueryInterface(camp, IID_WoikosBand).GetMood(player) != "hostile")
+		{
+			best = camp;
+			bestDistance = distance;
+		}
+	}
+	return best;
+};
+
+Trigger.prototype.WoikosAutopilotWantsFlint = function(village)
+{
+	return village.resources.stone < this.WoikosAutopilotStockTargets(village).stone &&
+		village.resources.food >= village.state.foodNeed + this.WoikosAutopilotFlintPrice().food;
+};
+
+Trigger.prototype.WoikosAutopilotWantsBride = function(village)
+{
+	const women = village.state.fertileWomen;
+	return women < WOIKOS_AUTOPILOT.minWomen || women < WOIKOS_AUTOPILOT.brideShare * village.state.population;
+};
+
+/**
+ * @return {Object} - What the band asks for its flint deal.
+ */
+Trigger.prototype.WoikosAutopilotFlintPrice = function()
+{
+	return this.WoikosAutopilotFlintDeal().deal.Give;
+};
+
+Trigger.prototype.WoikosAutopilotFlintDeal = function()
+{
+	const deals = WoikosData("foragers").Exchange.Deals;
+	const index = deals.findIndex(deal => deal.Get.stone);
+	return { "index": index, "deal": deals[index] };
+};
+
+/**
+ * Once the envoy stands at the band's camp: buys flint and asks for brides.
+ */
+Trigger.prototype.WoikosAutopilotDeal = function(player, state, village)
+{
+	if (village.band === undefined)
+		return;
+	const cmpBand = Engine.QueryInterface(village.band, IID_WoikosBand);
+	// The bride gift must leave half a year of food in store.
+	const gift = WoikosData("foragers").Marriage.Give;
+	const giftAffordable = village.resources.food >= (gift.food ?? 0) + village.state.foodNeed / 2;
+	if (this.WoikosAutopilotWantsBride(village) && giftAffordable && cmpBand.CheckMarriage(player) === undefined)
+	{
+		ProcessCommand(player, { "type": "woikos-band-marry", "band": village.band });
+		++state.brides;
+	}
+	const flint = this.WoikosAutopilotFlintDeal();
+	for (let i = 0; i < WOIKOS_AUTOPILOT.tradesPerUpdate; ++i)
+	{
+		village.resources = QueryPlayerIDInterface(player).GetResourceCounts();
+		if (!this.WoikosAutopilotWantsFlint(village) || cmpBand.CheckExchange(player, flint.deal.Give) !== undefined)
+			break;
+		ProcessCommand(player, { "type": "woikos-band-trade", "band": village.band, "deal": flint.index });
+		++state.trades;
+	}
+};
+
+/**
  * One "[AUTOPILOT] {json}" line on stdout: what each job wants and has.
  */
 Trigger.prototype.WoikosAutopilotLog = function(player, state, village, wanted)
@@ -499,6 +595,8 @@ Trigger.prototype.WoikosAutopilotLog = function(player, state, village, wanted)
 		"have": have,
 		"wanted": wanted.map(entry => entry.job.replace(/:.*/, "") + "=" + entry.count).join(" "),
 		"fields": village.fields.length,
+		"trades": state.trades,
+		"brides": state.brides,
 		"foundations": village.foundations.length
 	}) + "\n");
 };
