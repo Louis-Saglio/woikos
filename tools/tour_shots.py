@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a visual game with the selection tour and screenshot every stop.
 
-    tools/tour_shots.py OUTDIR [--years 12] [--speed 4] [--seed 1] [--size 320]
+    tools/tour_shots.py OUTDIR [--years 12] [--speed 4] [--seed 1] [--size 320] [--warmup SECONDS]
 
 Starts tools/run.py --visual --autopilot --tour, waits for the game window
 (Hyprland), and each time the tour selects something takes a screenshot of
@@ -40,6 +40,7 @@ def main():
     parser.add_argument("--size", type=int, default=320)
     parser.add_argument("--stop-seconds", type=float, default=6)
     parser.add_argument("--shots", type=int, default=16, help="stop after this many screenshots")
+    parser.add_argument("--warmup", type=float, default=0, help="real seconds before the first shot")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
@@ -63,10 +64,11 @@ def main():
         "--reveal",
     ]
     shots = 0
+    started = time.monotonic()
     with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as proc:
         assert proc.stdout is not None
         for line in proc.stdout:
-            if not line.startswith("[TOUR] "):
+            if not line.startswith("[TOUR] ") or time.monotonic() - started < args.warmup:
                 continue
             # Let the camera move and the panels refresh.
             time.sleep(1.5)

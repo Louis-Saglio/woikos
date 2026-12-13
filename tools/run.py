@@ -112,7 +112,7 @@ def main():
     parser.add_argument("--size", type=int, default=256)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--visual", action="store_true")
-    parser.add_argument("--speed", type=float, default=1)
+    parser.add_argument("--speed", type=float, default=1, help="visual: game speed (0 A.D. caps it at 2 for a player)")
     parser.add_argument("--reveal", action="store_true", help="visual: the whole map is revealed")
     parser.add_argument(
         "--tour", type=float, default=0, help="visual: select one entity of each kind in turn, this many seconds each"
