@@ -85,8 +85,8 @@
 		"LongRangeChance": 0.15,
 		"LongRange": 150,
 		"Spacing": 3.5,
-		"CrowdingRadius": 14,
-		"CrowdingMax": 2,
+		"CrowdingRadius": 10,
+		"CrowdingMax": 4,
 		"StructureClearance": 14,
 		"ShadeRadius": 6
 	},

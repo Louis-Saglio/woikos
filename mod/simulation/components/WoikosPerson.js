@@ -100,6 +100,18 @@ WoikosPerson.prototype.OnEntityRenamed = function(msg)
 };
 
 /**
+ * A person seized by raiders joins their village.
+ */
+WoikosPerson.prototype.OnOwnershipChanged = function(msg)
+{
+	if (msg.from <= 0 || msg.to <= 0)
+		return;
+	const parameters = { "name": this.name };
+	WoikosNotify([msg.from], "%(name)s has been carried off by raiders.", parameters);
+	WoikosNotify([msg.to], "%(name)s has been brought back to the village as a captive.", parameters);
+};
+
+/**
  * Inherits the state of the person this entity replaces.
  */
 WoikosPerson.prototype.TakeOver = function(previous)
@@ -109,6 +121,13 @@ WoikosPerson.prototype.TakeOver = function(previous)
 	this.skills = clone(previous.skills);
 	this.appliedOutput = {};
 	this.ApplyModifiers();
+	// 0 A.D. keeps the stance through a template change; a new weapon comes
+	// with its own (armed people defend themselves, the unarmed flee).
+	if (previous.GetRole() != this.GetRole())
+	{
+		const cmpUnitAI = Engine.QueryInterface(this.entity, IID_UnitAI);
+		cmpUnitAI?.SwitchToStance(cmpUnitAI.template.DefaultStance);
+	}
 };
 
 WoikosPerson.prototype.GetId = function() { return this.id; };

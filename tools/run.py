@@ -43,11 +43,13 @@ def prepare_home(home, args):
     (mods / "woikos").symlink_to(REPO / "mod")
     shutil.copytree(REPO / "tools/harness/mod", mods / "woikos-harness")
     settings = {"years": args.years, "reportEvery": args.report_every, "removeVillages": args.no_villages,
-                "victory": args.victory}
+                "victory": args.victory, "tour": args.tour,
+                "scenario": args.scenario}
     (mods / "woikos-harness/simulation/data/woikos_harness.json").write_text(json.dumps(settings))
     if args.autopilot:
         shutil.copytree(REPO / "tools/autopilot/mod", mods / "woikos-autopilot")
-        autopilot = {"players": list(range(1, args.players + 1)), "interval": 2000}
+        players = args.autopilot_players or list(range(1, args.players + 1))
+        autopilot = {"players": players, "interval": 2000}
         (mods / "woikos-autopilot/simulation/data/woikos_autopilot.json").write_text(json.dumps(autopilot))
 
 
@@ -63,6 +65,8 @@ def build_command(args):
         cmd.append(f"-autostart-civ={player}:lbk")
     if args.visual:
         # Sound stays on (muted): the session GUI assumes music exists.
+        if args.reveal:
+            cmd.append("-autostart-visibility=revealed")
         cmd += ["-autostart-player=1",
                 "-conf=sound.mastergain:0", "-conf=windowed:true", "-xres=1600", "-yres=900",
                 f"-autostart-speed={args.speed}"]
@@ -78,12 +82,17 @@ def main():
     parser.add_argument("--report-every", type=float, default=5, help="game years between two reports")
     parser.add_argument("--players", type=int, default=1)
     parser.add_argument("--victory", action="store_true", help="play with the population victory condition")
+    parser.add_argument("--scenario", choices=["raid"], help="test scenario played by the harness")
     parser.add_argument("--no-villages", action="store_true", help="remove the players' entities: the ecosystem runs alone")
-    parser.add_argument("--autopilot", action="store_true", help="every player is run by the autopilot (tools/autopilot)")
+    parser.add_argument("--autopilot", action="store_true", help="players are run by the autopilot (tools/autopilot)")
+    parser.add_argument("--autopilot-players", type=int, nargs="+", help="only these players are run by the autopilot")
     parser.add_argument("--size", type=int, default=256)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--visual", action="store_true")
     parser.add_argument("--speed", type=float, default=1)
+    parser.add_argument("--reveal", action="store_true", help="visual: the whole map is revealed")
+    parser.add_argument("--tour", type=float, default=0,
+                        help="visual: select one entity of each kind in turn, this many seconds each")
     parser.add_argument("--timeout", type=float, default=3600)
     parser.add_argument("--out", type=Path, help="output directory (default: scratch)")
     parser.add_argument("--quiet", action="store_true", help="print only the final summary")
@@ -108,6 +117,8 @@ def main():
                 turns += 1
                 continue
             log.write(line)
+            if line.startswith("[TOUR] ") or line.startswith("[WOIKOS-RAID] "):
+                print(line.rstrip(), flush=True)
             if line.startswith("[AUTOPILOT] ") and args.verbose:
                 print(line.rstrip(), flush=True)
             if line.startswith("[WOIKOS] "):

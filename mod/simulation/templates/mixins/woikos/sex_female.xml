@@ -2,6 +2,7 @@
 <Entity>
   <Identity>
     <Phenotype>female</Phenotype>
+    <Icon>units/celt/support_female_citizen.png</Icon>
     <Classes datatype="tokens">Female</Classes>
   </Identity>
   <WoikosPerson>

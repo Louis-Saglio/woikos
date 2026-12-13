@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Woikos harness: the selection tour (tools/run.py, visual mode with a tour). -->
+<object name="woikosHarnessTour" ghost="true" hidden="true" size="0 0 0 0">
+	<script directory="gui/session/woikos_harness/"/>
+	<action on="Tick">g_WoikosHarnessTour.onTick();</action>
+</object>

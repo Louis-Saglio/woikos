@@ -2,6 +2,7 @@
 <Entity>
   <Identity>
     <Phenotype>male</Phenotype>
+    <Icon>units/celt/support_civilian.png</Icon>
     <Classes datatype="tokens">Male</Classes>
   </Identity>
   <WoikosPerson>

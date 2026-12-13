@@ -2,6 +2,13 @@
 <!-- Polished stone axe; the felling skill makes it hit harder (combat.json). -->
 <Entity>
   <Attack>
+    <Capture>
+      <AttackName>Seize</AttackName>
+      <Capture>4</Capture>
+      <MaxRange>3</MaxRange>
+      <RepeatTime>1000</RepeatTime>
+      <RestrictedClasses datatype="tokens">Structure Animal</RestrictedClasses>
+    </Capture>
     <Melee>
       <AttackName>Polished stone axe</AttackName>
       <Damage>
@@ -24,9 +31,13 @@
       <RestrictedClasses datatype="tokens">!Domestic</RestrictedClasses>
     </Slaughter>
   </Attack>
+  <Capturable disable=""/>
   <Identity>
     <Classes datatype="tokens">Melee Axe</Classes>
   </Identity>
+  <UnitAI>
+    <DefaultStance>defensive</DefaultStance>
+  </UnitAI>
   <WoikosPerson>
     <Role>axe</Role>
   </WoikosPerson>

@@ -6,7 +6,7 @@
 			"FoodPerYear": 12
 		},
 		"adolescent": {
-			"MinAge": 12,
+			"MinAge": 10,
 			"FoodPerYear": 20
 		},
 		"adult": {

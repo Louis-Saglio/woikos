@@ -571,9 +571,14 @@ them can be revisited. Sources for the numbers are in
 - **Work camps**: cheap lean-tos that receive resources far from home and rot
   in a few years.
 - **Food per year**: child 12, adolescent 20, adult 25, elder 20; a farmer
-  brings in about 60-100 food a year depending on skill and fertility, so one
-  farmer feeds two to three people. Reason: the founders must be able to feed
-  themselves and still build.
+  brings in about 90-150 food a year depending on skill, fertility and the
+  walk to the stores, so one farmer feeds four to five people. Reason: the
+  autopilot showed that at two to three people per farmer the founders starve
+  within two generations whatever the allocation; ethnography gives
+  garden-farmers a similar surplus.
+- **Adolescence starts at 10**: children help from then on (LBK children's
+  graves already carry tools around that age), which also lets a young
+  village recover from a bad decade.
 - **Births**: a fertile woman (16-40) gives birth with probability 1/2.5 a
   year (farmers' interval, research: 2.7), scaled down when last year's food
   ratio was short, and only while the village has room in houses with water.
@@ -590,6 +595,14 @@ them can be revisited. Sources for the numbers are in
 - **Names** are invented from syllables (no Proto-Indo-European pretension):
   a recognisable name helps the player care about a person.
 - **Children** use the adult models for now (0 A.D. has no child model).
+
+- **Raiders can seize people**: an unarmed person or a child can be captured
+  (0 A.D.'s capture attack, here called 'seize') and then belongs to the
+  captor's village; people holding a weapon cannot be seized, only killed.
+  Reason: the research brief (Talheim, Schöneck-Kilianstädten, Asparn) shows
+  massacres with young women missing, read as abductions; capture gives a
+  raid a goal other than killing and makes guarding the village matter.
+- **Armed people defend themselves** (defensive stance), the unarmed flee.
 
 ### Buildings
 

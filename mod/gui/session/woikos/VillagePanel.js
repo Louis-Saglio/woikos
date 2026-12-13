@@ -15,11 +15,10 @@ var g_WoikosVillagePanel = {
 		const climate = Engine.GuiInterfaceCall("WoikosGetClimate");
 		const stages = village.stages;
 		const lines = [
-			sprintf(translate("Year %(year)s — %(climate)s climate"), {
-				"year": village.year + 1,
-				"climate": climate ? climate.name : "—"
-			}),
-			sprintf(translate("%(population)s people, room for %(room)s: %(children)s children, %(adolescents)s adolescents, %(adults)s adults, %(elders)s elders"), {
+			climate ?
+				sprintf(translate("Year %(year)s — %(climate)s climate"), { "year": village.year + 1, "climate": translate(climate.name) }) :
+				sprintf(translate("Year %(year)s"), { "year": village.year + 1 }),
+			sprintf(translate("%(population)s people, room for %(room)s: %(children)s children, %(adolescents)s young, %(adults)s adults, %(elders)s old"), {
 				"population": village.population,
 				"room": village.room,
 				"children": stages.child,

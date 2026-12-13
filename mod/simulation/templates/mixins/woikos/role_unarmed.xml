@@ -2,6 +2,13 @@
 <!-- No weapon taken: a knife for self-defence and butchering. -->
 <Entity>
   <Attack>
+    <Capture>
+      <AttackName>Seize</AttackName>
+      <Capture>4</Capture>
+      <MaxRange>3</MaxRange>
+      <RepeatTime>1000</RepeatTime>
+      <RestrictedClasses datatype="tokens">Structure Animal</RestrictedClasses>
+    </Capture>
     <Melee>
       <AttackName>Knife</AttackName>
       <Damage>
