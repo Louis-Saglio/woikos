@@ -22,7 +22,7 @@
     <Tooltip>One of the band. Hunts game in the forest around the camp.</Tooltip>
     <Classes datatype="tokens">Forager -ConquestCritical</Classes>
     <Phenotype datatype="tokens">male female</Phenotype>
-    <Icon>units/brit/infantry_javelineer.png</Icon>
+    <Icon>units/brit/infantry_javelinist.png</Icon>
   </Identity>
   <Loot disable=""/>
   <Promotion disable=""/>

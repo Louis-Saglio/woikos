@@ -4,13 +4,16 @@
     tools/build_cursors.py          # writes mod/art/textures/cursors/*.png and .txt
 
 The session GUI asks for `action-gather-<subtype>` whenever a selected gatherer
-points at a resource. Vanilla has a cursor for `tree` and `rock`, not for
-Woikos' clay `pit`: the cursor failed to load, and the engine crashed in SDL
-right after logging it. Each cursor here is derived from a vanilla one read from
+points at a resource, and for `action-return-<type>` whenever one carrying a
+load points at a dropsite. Vanilla has cursors for `tree` and `rock` and for
+returning food, wood, stone and metal, not for Woikos' clay `pit` nor its
+`timber` type: the cursor failed to load, and the engine crashed in SDL right
+after logging it. Each cursor here is derived from a vanilla one read from
 the installed game (nothing from 0 A.D. is committed unchanged; CC-BY-SA 3.0,
 see docs/ART.md):
 
-    action-gather-pit    action-gather-rock, the grey blocks tinted clay ochre
+    action-gather-pit      action-gather-rock, the grey blocks tinted clay ochre
+    action-return-timber   action-return-wood, tinted dark oak
 """
 
 import io
@@ -28,6 +31,14 @@ CURSORS = "art/textures/cursors/"
 
 # Loess clay: yellowish brown, the colour of the pits dug beside the longhouses.
 CLAY = np.array([0.72, 0.52, 0.30])
+# Oak heartwood: the dark brown of the posts split for the longhouses.
+OAK = np.array([0.45, 0.30, 0.17])
+
+# Woikos cursor: (vanilla cursor it is derived from, tint).
+CURSOR_SOURCES = {
+    "action-gather-pit": ("action-gather-rock", CLAY),
+    "action-return-timber": ("action-return-wood", OAK),
+}
 
 
 def tinted(source: bytes, colour: np.ndarray) -> Image.Image:
@@ -47,10 +58,11 @@ def tinted(source: bytes, colour: np.ndarray) -> Image.Image:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(GAME_ZIP) as z:
-        tinted(z.read(f"{CURSORS}action-gather-rock.png"), CLAY).save(OUT / "action-gather-pit.png")
-        # The hotspot (the click point, in pixels from the top left).
-        (OUT / "action-gather-pit.txt").write_bytes(z.read(f"{CURSORS}action-gather-rock.txt"))
-    print(f"wrote {OUT / 'action-gather-pit.png'}")
+        for name, (source, colour) in CURSOR_SOURCES.items():
+            tinted(z.read(f"{CURSORS}{source}.png"), colour).save(OUT / f"{name}.png")
+            # The hotspot (the click point, in pixels from the top left).
+            (OUT / f"{name}.txt").write_bytes(z.read(f"{CURSORS}{source}.txt"))
+            print(f"wrote {OUT / name}.png")
 
 
 if __name__ == "__main__":
