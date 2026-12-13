@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<variant name="attack_melee">
+  <animations>
+    <animation file="biped/infantry/knife/attack_melee_knife_a.dae" name="attack_melee" speed="100" event="0.5" id="attack1"/>
+    <animation file="biped/infantry/knife/attack_melee_knife_b.dae" name="attack_melee" speed="100" event="0.5" id="attack2"/>
+    <animation file="biped/infantry/knife/attack_melee_knife_c.dae" name="attack_melee" speed="100" event="0.5" id="attack3"/>
+  </animations>
+  <props>
+    <prop attachpoint="weapon_R" actor="props/units/woikos/knife.xml"/>
+    <prop attachpoint="weapon_L"/>
+    <prop attachpoint="weapon_bow"/>
+    <prop attachpoint="shield"/>
+    <prop attachpoint="shield_arm"/>
+    <prop attachpoint="ammo"/>
+  </props>
+</variant>

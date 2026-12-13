@@ -26,6 +26,8 @@ from .texture import Atlas, Painted, save_decal
 
 MESH_DIR = "meshes/structural/woikos"
 TEXTURE_DIR = "textures/skins/structural/woikos"
+PROP_MESH_DIR = "meshes/props/woikos"
+PROP_TEXTURE_DIR = "textures/skins/props/woikos"
 
 
 @dataclass
@@ -55,6 +57,25 @@ class Decal:
     normal_strength: float = 2.0
 
 
+@dataclass
+class PropSet:
+    """Several hand-held props (tools, weapons) sharing one atlas.
+
+    Props are modelled in the engine's *prop frame* (see tools/blender/lbk_tools.py):
+    static meshes, no front rotation (the attach point of the unit decides the
+    orientation), one texture for the whole set. `scale` converts the metres the
+    scripts think in into the units' mesh scale.
+    """
+
+    name: str  # file stem of the shared texture
+    atlas_size: int
+    regions: dict[str, tuple[int, int, int, int]]
+    paint: Callable[[Atlas], None]
+    props: dict[str, Callable[[Atlas], MeshBuilder]]  # file stem of the .dae → builder
+    scale: float = 1.0
+    normal_strength: float = 1.5
+
+
 def parse_args() -> argparse.Namespace:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     parser = argparse.ArgumentParser(description="Build a Woikos model into a mod's art/ tree.")
@@ -64,11 +85,31 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(model: Model) -> None:
+def main_props(model: PropSet, args: argparse.Namespace) -> None:
+    import bpy
+
+    atlas = Atlas(model.atlas_size, model.regions)
+    if not args.no_textures:
+        model.paint(atlas)
+        written = atlas.save(args.out / PROP_TEXTURE_DIR, model.name, model.normal_strength)
+        print(f"[woikos] textures: {', '.join(str(p) for p in written)}")
+    for stem, build in model.props.items():
+        builder = build(atlas)
+        builder.scale(model.scale)
+        obj = builder.to_blender(stem)
+        stats = write_dae(obj, args.out / PROP_MESH_DIR / f"{stem}.dae")
+        print(f"[woikos] {stem}: {stats['vertices']} vertices, {stats['triangles']} triangles")
+    if args.blend:
+        bpy.ops.wm.save_as_mainfile(filepath=str(args.blend))
+
+
+def main(model: Model | PropSet) -> None:
     import bpy
 
     args = parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    if isinstance(model, PropSet):
+        return main_props(model, args)
 
     atlas = Atlas(model.atlas_size, model.regions)
     if not args.no_textures:

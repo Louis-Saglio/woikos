@@ -304,6 +304,91 @@ class MeshBuilder:
                         outward_from=other,
                     )
 
+    def tube(
+        self,
+        path: Sequence[Point],
+        radii: Sequence[float | tuple[float, float]],
+        sides: int,
+        uv: UVRect,
+        up: Point = (0.0, 0.0, 1.0),
+        closed: bool = False,
+        cap: UVRect | None = None,
+        wobble: float = 0.0,
+        seed: int = 0,
+    ) -> None:
+        """A smooth-shaded tube along a polyline, with a radius per path point.
+
+        A radius is a number (round section) or `(a, b)`: semi-axes of an
+        elliptical section along `e1` (across the path, perpendicular to `up`)
+        and `e2` (the rest), so that flat things (bow limbs, stone blades,
+        wooden spoons) can be lofted too. `closed` joins the last point to the
+        first (rings, lashings). u wraps once round the section, v runs along
+        the path; `cap` closes both ends of an open tube.
+        """
+        pts = [np.asarray(p, dtype=np.float64) for p in path]
+        n = len(pts)
+        assert n >= 2 and len(radii) == n
+        up_v = np.asarray(up, dtype=np.float64)
+        rng = np.random.RandomState(seed)
+        jitter = 1 + rng.uniform(-wobble, wobble, sides)
+        rings = []
+        for i, c in enumerate(pts):
+            prev, nxt = pts[(i - 1) % n] if closed else pts[max(i - 1, 0)], pts[(i + 1) % n] if closed else pts[min(i + 1, n - 1)]
+            t = nxt - prev
+            t /= np.linalg.norm(t)
+            helper = up_v if abs(np.dot(t, up_v)) < 0.95 else np.array([1.0, 0.0, 0.0])
+            e1 = np.cross(t, helper)
+            e1 /= np.linalg.norm(e1)
+            e2 = np.cross(t, e1)
+            a, b = radii[i] if isinstance(radii[i], tuple) else (radii[i], radii[i])
+            rings.append(
+                [c + jitter[k] * (a * math.cos(2 * math.pi * k / sides) * e1 + b * math.sin(2 * math.pi * k / sides) * e2) for k in range(sides)]
+            )
+        u0, v0, u1, v1 = uv
+        key = ("tube", seed, tuple(np.round(pts[0], 4)), n)
+        segments = n if closed else n - 1
+        for i in range(segments):
+            j = (i + 1) % n
+            va, vb = v0 + (v1 - v0) * i / segments, v0 + (v1 - v0) * (i + 1) / segments
+            for k in range(sides):
+                ua, ub = u0 + (u1 - u0) * k / sides, u0 + (u1 - u0) * (k + 1) / sides
+                k2 = (k + 1) % sides
+                self.polygon(
+                    [rings[i][k], rings[i][k2], rings[j][k2], rings[j][k]],
+                    [(ua, va), (ub, va), (ub, vb), (ua, vb)],
+                    smooth=key,
+                    outward_from=(pts[i] + pts[j]) / 2,
+                )
+        if cap and not closed:
+            cu0, cv0, cu1, cv1 = cap
+            for end, other in ((0, 1), (n - 1, n - 2)):
+                for k in range(sides):
+                    self.polygon(
+                        [pts[end], rings[end][k], rings[end][(k + 1) % sides]],
+                        [((cu0 + cu1) / 2, (cv0 + cv1) / 2), (cu0, cv0), (cu1, cv0)],
+                        outward_from=pts[other],
+                    )
+
+    def scale(self, factor: float) -> None:
+        """Scale every face about the origin (props are modelled in metres, then brought to the units' scale)."""
+        for face in self._faces:
+            face.points = [p * factor for p in face.points]
+            face.area *= factor**2
+
+    def swap_yz(self) -> None:
+        """Exchange the Y and Z axes (a mirror: faces are re-wound to keep them front-facing).
+
+        Lets a part be described in the engine's prop frame (x, up, depth) and written in Blender's (x, depth, up)."""
+        for face in self._faces:
+            face.points = [p[[0, 2, 1]] for p in face.points][::-1]
+            face.uvs = face.uvs[::-1]
+            face.normal = face.normal[[0, 2, 1]]
+
+    def translate(self, offset: Point) -> None:
+        d = np.asarray(offset, dtype=np.float64)
+        for face in self._faces:
+            face.points = [p + d for p in face.points]
+
     # --------------------------------------------------------------- output
 
     def triangle_count(self) -> int:

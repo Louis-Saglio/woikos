@@ -13,6 +13,8 @@ at the default camera height.
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from .texture import Painted, fbm, hex_rgb, mix, smoothstep
@@ -259,3 +261,68 @@ def split_oak(h: int, w: int, seed: int = 111, stakes: int = 4) -> Painted:
     rgb *= (1 - 0.6 * cracks)[..., None]
     rgb *= (1 - 0.4 * smoothstep(0.2, 0.0, top))[..., None]
     return Painted(np.clip(rgb, 0, 1), grain * 1.5 - cracks * 3 - (smoothstep(0.1, 0.0, local) + smoothstep(0.9, 1.0, local)) * 4)
+
+
+# ------------------------------------------------------------- tools, weapons
+
+
+def grain_wood(h: int, w: int, seed: int = 121, light: str = "#B08A5B", dark: str = "#6B4A2C") -> Painted:
+    """Smooth worked wood (hafts, bows): fine grain running along v, a few darker streaks."""
+    grain = fbm((h, w), beta=1.2, seed=seed, stretch=(16.0, 1.0))
+    streak = smoothstep(0.55, 0.8, fbm((h, w), beta=2.2, seed=seed + 1, stretch=(8.0, 1.0)))
+    rgb = mix(hex_rgb(dark), hex_rgb(light), np.clip(grain * 1.2 - 0.1, 0, 1))
+    rgb = mix(rgb, hex_rgb(dark) * 0.8, streak * 0.5)
+    return Painted(np.clip(rgb, 0, 1), grain * 0.6)
+
+
+def polished_stone(h: int, w: int, seed: int = 131) -> Painted:
+    """Polished amphibolite: dark green-grey with pale mineral flecks and a faint sheen."""
+    base = fbm((h, w), beta=2.6, seed=seed)
+    flecks = smoothstep(0.7, 0.85, fbm((h, w), beta=0.8, seed=seed + 1))
+    rgb = mix(hex_rgb("#3F4A43"), hex_rgb("#6C7A6F"), np.clip(base * 1.1, 0, 1))
+    rgb = mix(rgb, hex_rgb("#A8B2A4"), flecks * 0.5)
+    return Painted(np.clip(rgb, 0, 1), base * 0.3)
+
+
+def flint(h: int, w: int, seed: int = 141) -> Painted:
+    """Banded flint: brown-grey, glossy dark bands, a chipped lighter cortex patch."""
+    bands = fbm((h, w), beta=2.4, seed=seed, stretch=(1.0, 5.0))
+    chips = fbm((h, w), beta=0.9, seed=seed + 1)
+    rgb = mix(hex_rgb("#4A3F36"), hex_rgb("#8E7B62"), np.clip(bands * 1.2 - 0.1, 0, 1))
+    rgb = mix(rgb, hex_rgb("#C9B99A"), smoothstep(0.75, 0.9, chips) * 0.6)
+    return Painted(np.clip(rgb, 0, 1), chips * 1.2)
+
+
+def cord(h: int, w: int, seed: int = 151) -> Painted:
+    """Twisted bast cord: diagonal strands."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    strand = 0.5 + 0.5 * np.sin((xx / w + yy / h * 4.0) * 2 * math.pi * 4)
+    noise = fbm((h, w), beta=1.0, seed=seed)
+    rgb = mix(hex_rgb("#8F7752"), hex_rgb("#CDB98A"), np.clip(strand * 0.7 + noise * 0.3, 0, 1))
+    return Painted(np.clip(rgb, 0, 1), strand * 1.2)
+
+
+def leather(h: int, w: int, seed: int = 161) -> Painted:
+    """Tanned hide: warm brown, mottled."""
+    mott = fbm((h, w), beta=2.2, seed=seed)
+    fine = fbm((h, w), beta=0.9, seed=seed + 1)
+    rgb = mix(hex_rgb("#7A5636"), hex_rgb("#B38A5C"), np.clip(mott * 1.1, 0, 1))
+    rgb *= (0.9 + 0.2 * fine)[..., None]
+    return Painted(np.clip(rgb, 0, 1), fine * 0.8)
+
+
+def antler(h: int, w: int, seed: int = 171) -> Painted:
+    """Red-deer antler: pale cream ridges (along v) over a brown, pearled base."""
+    ridges = fbm((h, w), beta=1.3, seed=seed, stretch=(10.0, 1.0))
+    rgb = mix(hex_rgb("#6E5A44"), hex_rgb("#D6C6A4"), np.clip(ridges * 1.3 - 0.15, 0, 1))
+    return Painted(np.clip(rgb, 0, 1), ridges * 1.6)
+
+
+def feather(h: int, w: int, seed: int = 181) -> Painted:
+    """Grey-brown fletching with a lighter quill down the middle (u = 0.5)."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(float)
+    barbs = 0.5 + 0.5 * np.sin((yy / h * 18 + np.abs(xx / w - 0.5) * 6) * math.pi)
+    quill = smoothstep(0.04, 0.0, np.abs(xx / w - 0.5))
+    rgb = mix(hex_rgb("#5B4E40"), hex_rgb("#A89880"), barbs * 0.8)
+    rgb = mix(rgb, hex_rgb("#D8CDB5"), quill)
+    return Painted(np.clip(rgb, 0, 1), barbs * 0.5)

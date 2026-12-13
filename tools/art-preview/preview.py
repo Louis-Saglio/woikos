@@ -51,6 +51,10 @@ SHOTS = {
     "side": {"relative": True, "yaw": 90, "pitch": 18, "zoom": 48, "look_at": (0, 0, 2.5)},
     "corner": {"relative": True, "yaw": 35, "pitch": 28, "zoom": 45, "look_at": (0, -4, 2)},
     "top": {"yaw": 0, "pitch": 80, "zoom": 60, "look_at": (0, 0, 0)},
+    # Rows of people (--row): the camera looks along +Z at figures facing it; `zoom` is the row's width times 1.2.
+    "row": {"yaw": 0, "pitch": 8, "zoom": 12, "look_at": (0, 0, 1.0)},
+    "row_close": {"yaw": 0, "pitch": 4, "zoom": 8, "look_at": (0, 0, 1.2)},
+    "row_back": {"yaw": 180, "pitch": 4, "zoom": 8, "look_at": (0, 0, 1.2)},
 }
 
 # Per-model presets: actor, where the scale units stand (x, z relative to the model) and default shots.
@@ -156,6 +160,9 @@ def main() -> int:
     ap.add_argument("model", nargs="?", help=f"preset name: {', '.join(PRESETS)}")
     ap.add_argument("--actor", help="actor path relative to art/actors (overrides the preset)")
     ap.add_argument("--shots", help=f"comma-separated shots among {', '.join(SHOTS)}")
+    ap.add_argument("--row", nargs="+", metavar="ACTOR", help="line up these actors (paths under art/actors, or templates with a '|') facing the camera, instead of the preset's model")
+    ap.add_argument("--spacing", type=float, default=2.2, help="metres between the actors of a --row")
+    ap.add_argument("--scale", type=float, help="camera distance factor relative to a longhouse shot (small subjects: 0.05-0.3; default: the preset's)")
     ap.add_argument("--units", type=int, help="how many scale units to place (default: the preset's)")
     ap.add_argument("--extra", action="append", default=[], metavar="TEMPLATE@X,Z", help="more entities, offsets in metres from the model (repeatable)")
     ap.add_argument("--angle", type=float, default=3 * math.pi / 4, help="rotation of the model about the vertical axis, radians (default: the game's default placement angle)")
@@ -169,6 +176,9 @@ def main() -> int:
     args = ap.parse_args()
 
     preset = PRESETS.get(args.model or "", {"actor": None, "units": [(1.5, 8.0)], "shots": ["overview", "corner"]})
+    if args.row:
+        preset = {"actor": args.row[0], "units": [], "shots": ["row", "row_close"], "scale": 1.0}
+        args.angle = math.pi  # facing the camera, which looks along +Z
     actor = args.actor or preset["actor"]
     if not actor:
         ap.error("give a preset name or --actor")
@@ -185,6 +195,11 @@ def main() -> int:
         return x * math.cos(phi) + z * math.sin(phi), -x * math.sin(phi) + z * math.cos(phi)
 
     items = [{"template": f"actor|{actor}", "x": c, "z": c, "angle": args.angle, "player": 1}]
+    if args.row:
+        items = [
+            {"template": a if "|" in a else f"actor|{a}", "x": c + (i - (len(args.row) - 1) / 2) * args.spacing, "z": c, "angle": args.angle, "player": 1}
+            for i, a in enumerate(args.row)
+        ]
     for x, z in preset.get("copies", []):
         items.append({"template": f"actor|{actor}", "x": c + world(x, z)[0], "z": c + world(x, z)[1], "angle": args.angle, "player": 1})
     items += [
@@ -201,9 +216,12 @@ def main() -> int:
         lx, lz, ly = s.get("look_at", (0, 0, 0))
         wx, wz = world(lx, lz)
         yaw = s["yaw"] + (math.degrees(args.angle) + 180 if s.get("relative") else 0)
-        k = preset.get("scale", 1.0)  # small models: closer camera, look-at points scaled alike
+        k = args.scale if args.scale is not None else preset.get("scale", 1.0)  # small models: closer camera, look-at points scaled alike
         wx, wz = wx * k, wz * k
-        shots.append({"name": shot, "x": c + wx, "z": c + wz, "height": ly * k, "yaw": yaw, "pitch": s["pitch"], "zoom": s["zoom"] * k})
+        zoom = s["zoom"] * k
+        if args.row and shot == "row":
+            zoom = max(7.0, 1.3 * args.spacing * len(args.row))
+        shots.append({"name": shot, "x": c + wx, "z": c + wz, "height": ly * k, "yaw": yaw, "pitch": s["pitch"], "zoom": zoom})
 
     home = SCRATCH / "home"
     install_mods(home, items, shots, args.art, args.hold_ms, args.show_gui)
