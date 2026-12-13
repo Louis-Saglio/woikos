@@ -22,6 +22,9 @@
 	"CivBonuses": [],
 	"StartEntities": [
 		{
+			"Template": "structures/lbk/founders_camp"
+		},
+		{
 			"Template": "woikos/role_unarmed|woikos/sex_female|woikos/stage_adult|units/lbk/person",
 			"Count": 2
 		},

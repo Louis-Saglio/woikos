@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The founders' camp: hide shelters put up on arrival. It shelters the first
+  household and receives resources until the first longhouse stands, then
+  falls apart within a few years. Not buildable.
+-->
+<Entity parent="template_woikos_structure">
+  <BuildRestrictions>
+    <Territory>own neutral</Territory>
+    <Category>Camp</Category>
+  </BuildRestrictions>
+  <Cost>
+    <BuildTime>30</BuildTime>
+    <Resources>
+      <wood>20</wood>
+    </Resources>
+  </Cost>
+  <Footprint>
+    <Square width="10.0" depth="10.0"/>
+    <Height>4.0</Height>
+  </Footprint>
+  <GarrisonHolder>
+    <Max>6</Max>
+    <BuffHeal>0</BuffHeal>
+    <EjectHealth>0.1</EjectHealth>
+    <EjectClassesOnDestroy datatype="tokens">Unit</EjectClassesOnDestroy>
+    <List datatype="tokens">Person</List>
+    <LoadingRange>2</LoadingRange>
+  </GarrisonHolder>
+  <Health>
+    <Max>300</Max>
+    <SpawnEntityOnDeath>decay|rubble/rubble_wood_3x3</SpawnEntityOnDeath>
+  </Health>
+  <Identity>
+    <GenericName>Founders' camp</GenericName>
+    <Tooltip>Hide shelters put up on arrival: room for a household and a place to bring resources, for a few years only. Build a longhouse before it falls apart.</Tooltip>
+    <Classes datatype="tokens">Camp</Classes>
+    <VisibleClasses datatype="tokens">Village</VisibleClasses>
+    <Icon>structures/roman_camp.png</Icon>
+  </Identity>
+  <Obstruction>
+    <Static width="9.0" depth="9.0"/>
+  </Obstruction>
+  <Population>
+    <Bonus>6</Bonus>
+  </Population>
+  <ResourceDropsite>
+    <Types>food wood timber stone clay</Types>
+    <Sharable>false</Sharable>
+  </ResourceDropsite>
+  <StatusBars>
+    <HeightOffset>6.0</HeightOffset>
+  </StatusBars>
+  <TerritoryInfluence>
+    <Root>true</Root>
+    <Radius>60</Radius>
+    <Weight>10000</Weight>
+  </TerritoryInfluence>
+  <Vision>
+    <Range>40</Range>
+  </Vision>
+  <VisualActor>
+    <Actor>structures/tent_big.xml</Actor>
+    <FoundationActor>structures/fndn_3x3.xml</FoundationActor>
+  </VisualActor>
+  <WoikosHouse>
+    <Room>6</Room>
+    <WaterRange>250</WaterRange>
+    <Lifespan>15</Lifespan>
+    <DecayPerYear>0.2</DecayPerYear>
+  </WoikosHouse>
+  <WoikosStore>
+    <Capacity>100</Capacity>
+  </WoikosStore>
+</Entity>

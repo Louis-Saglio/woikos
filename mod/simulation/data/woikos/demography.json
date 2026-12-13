@@ -3,19 +3,19 @@
 	"Stages": {
 		"child": {
 			"MinAge": 0,
-			"FoodPerYear": 20
+			"FoodPerYear": 12
 		},
 		"adolescent": {
 			"MinAge": 12,
-			"FoodPerYear": 32
+			"FoodPerYear": 20
 		},
 		"adult": {
 			"MinAge": 16,
-			"FoodPerYear": 40
+			"FoodPerYear": 25
 		},
 		"elder": {
 			"MinAge": 45,
-			"FoodPerYear": 30
+			"FoodPerYear": 20
 		}
 	},
 	"Fertility": {

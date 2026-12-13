@@ -1,0 +1,26 @@
+{
+	"TranslatedKeys": [
+		"Title",
+		"Description"
+	],
+	"Data": {
+		"Title": "Population",
+		"Description": "Hold the target population for a number of years in a row. The target is set so that a fair share of the map cannot feed it. A village whose people are all dead is defeated.",
+		"Scripts": [
+			"scripts/TriggerHelper.js",
+			"scripts/ConquestCommon.js",
+			"scripts/WoikosPopulation.js"
+		],
+		"Default": true,
+		"DisabledWhenChecked": [
+			"conquest",
+			"conquest_units",
+			"conquest_structures",
+			"conquest_civic_centers",
+			"wonder",
+			"capture_the_relic",
+			"regicide"
+		],
+		"GUIOrder": 0
+	}
+}

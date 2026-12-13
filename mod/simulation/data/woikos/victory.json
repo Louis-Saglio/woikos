@@ -1,0 +1,7 @@
+{
+	"_doc": "Population victory: hold Target people for HoldYears game years in a row. Target = K / (number of players) x PeoplePerKm2 x map area. PeoplePerKm2 stands for the map's sustainable carrying capacity in people; K > 1 makes a fair share of the map too small for the target, so players must compete for land.",
+	"PeoplePerKm2": 40,
+	"K": 1.5,
+	"HoldYears": 15,
+	"MinTarget": 20
+}

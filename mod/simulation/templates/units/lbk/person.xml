@@ -10,6 +10,7 @@
     <Rate>1.0</Rate>
     <Entities datatype="tokens">
       structures/{civ}/longhouse
+      structures/{civ}/camp
       structures/{civ}/granary
       structures/{civ}/field
       structures/{civ}/pen
@@ -40,7 +41,7 @@
     <BaseSpeed>1.0</BaseSpeed>
     <Rates>
       <food.fruit>1.5</food.fruit>
-      <food.grain>2.0</food.grain>
+      <food.grain>3.0</food.grain>
       <food.meat>3.0</food.meat>
       <wood.tree>1.0</wood.tree>
       <timber.tree>1.0</timber.tree>

@@ -1,0 +1,411 @@
+/**
+ * Woikos autopilot: a scripted player that runs a village the plain way, so
+ * that the demography and the economy can be measured and tuned without a
+ * human. It is tooling, not the game's AI: it reads the simulation directly
+ * and gives orders through ProcessCommand like a player would.
+ *
+ * Every few seconds, for each player it runs:
+ *   1. decide what to build: a longhouse when the village runs short of room
+ *      (or the founders' camp gets old), a field when farmers lack fields;
+ *   2. decide how many people each job needs: builders, farmers, then the
+ *      materials of the next longhouse, then food;
+ *   3. keep people on their job, move the fewest people possible, and give
+ *      orders only to people whose job changed or who stand idle.
+ *
+ * State lives in plain objects on the Trigger component (serialisable).
+ * Settings: simulation/data/woikos_autopilot.json (written by tools/run.py).
+ */
+
+const WOIKOS_AUTOPILOT = {
+	"longhouse": "structures/lbk/longhouse",
+	"field": "structures/lbk/field",
+	"farmersPerField": 4,
+	"buildersPerFoundation": 4,
+	// Gather rate of a farmer, food per second, before skill and fertility.
+	"farmRate": 3,
+	// Food the village aims to produce, as a share of what it eats.
+	"foodMargin": 1.2,
+	"minStone": 60,
+	"searchRange": 450,
+	"livestockRange": 30,
+	// Reserve kept for the next fields, on top of the longhouse cost.
+	"woodReserve": 60
+};
+
+Trigger.prototype.WoikosAutopilotInit = function(settings)
+{
+	this.woikosAutopilot = {};
+	for (const player of settings.players)
+		this.woikosAutopilot[player] = { "jobs": {}, "home": undefined, "ticks": 0 };
+};
+
+Trigger.prototype.WoikosAutopilotUpdate = function()
+{
+	for (const player in this.woikosAutopilot)
+		if (QueryPlayerIDInterface(+player)?.IsActive())
+			this.WoikosAutopilotPlay(+player, this.woikosAutopilot[player]);
+};
+
+Trigger.prototype.WoikosAutopilotPlay = function(player, state)
+{
+	++state.ticks;
+	const village = this.WoikosAutopilotSurvey(player, state);
+	if (!village.home)
+		return;
+
+	this.WoikosAutopilotBuild(player, village);
+	const wanted = this.WoikosAutopilotWantedJobs(village);
+	this.WoikosAutopilotAssign(player, state, village, wanted);
+	if (state.ticks % 10 == 0)
+		this.WoikosAutopilotLog(player, state, village, wanted);
+	if (state.ticks % 5 == 0)
+		this.WoikosAutopilotHerd(player, village);
+};
+
+/**
+ * Everything the autopilot looks at, gathered once per update.
+ */
+Trigger.prototype.WoikosAutopilotSurvey = function(player, state)
+{
+	const cmpRangeManager = Engine.QueryInterface(SYSTEM_ENTITY, IID_RangeManager);
+	const village = {
+		"player": player,
+		"workers": [],
+		"homes": [],
+		"longhouses": [],
+		"fields": [],
+		"foundations": [],
+		"damaged": [],
+		"livestock": [],
+		"resources": QueryPlayerIDInterface(player).GetResourceCounts(),
+		"state": QueryPlayerIDInterface(player, IID_WoikosVillage).GetState()
+	};
+	for (const entity of cmpRangeManager.GetEntitiesByPlayer(player))
+	{
+		const cmpPerson = Engine.QueryInterface(entity, IID_WoikosPerson);
+		if (cmpPerson)
+		{
+			if (cmpPerson.GetStage() != "child" && WoikosPosition(entity))
+				village.workers.push(entity);
+			continue;
+		}
+		if (Engine.QueryInterface(entity, IID_Foundation))
+		{
+			village.foundations.push(entity);
+			continue;
+		}
+		const cmpAnimal = Engine.QueryInterface(entity, IID_WoikosAnimal);
+		if (cmpAnimal)
+		{
+			village.livestock.push(entity);
+			continue;
+		}
+		if (Engine.QueryInterface(entity, IID_WoikosField))
+			village.fields.push(entity);
+		const cmpHouse = Engine.QueryInterface(entity, IID_WoikosHouse);
+		if (cmpHouse && cmpHouse.GetState().room > 0)
+		{
+			village.homes.push(entity);
+			if (Engine.QueryInterface(entity, IID_Identity).HasClass("Longhouse"))
+				village.longhouses.push(entity);
+			const cmpHealth = Engine.QueryInterface(entity, IID_Health);
+			if (cmpHealth && cmpHealth.GetHitpoints() < 0.75 * cmpHealth.GetMaxHitpoints())
+				village.damaged.push(entity);
+		}
+	}
+	if (!state.home && village.homes.length)
+		state.home = WoikosPosition(village.homes[0]);
+	village.home = state.home;
+	return village;
+};
+
+Trigger.prototype.WoikosAutopilotIsBuilding = function(village, template)
+{
+	return village.foundations.some(entity =>
+		Engine.QueryInterface(SYSTEM_ENTITY, IID_TemplateManager).GetCurrentTemplateName(entity) == "foundation|" + template);
+};
+
+Trigger.prototype.WoikosAutopilotCanAfford = function(village, template, reserve = {})
+{
+	const costs = Engine.QueryInterface(SYSTEM_ENTITY, IID_TemplateManager).GetTemplate(template).Cost.Resources;
+	return Object.keys(costs).every(type => village.resources[type] >= +costs[type] + (reserve[type] ?? 0));
+};
+
+/**
+ * Farmers the village needs to feed itself, times a margin; the expected
+ * output of a farmer follows the fields' current yield (fertility, climate).
+ */
+Trigger.prototype.WoikosAutopilotFarmersNeeded = function(village, margin = 1)
+{
+	const yearLength = WoikosData("calendar").YearLength / 1000;
+	let yieldFactor = 1;
+	if (village.fields.length)
+		yieldFactor = village.fields.reduce((sum, field) =>
+			sum + Engine.QueryInterface(field, IID_WoikosField).GetYieldFactor(), 0) / village.fields.length;
+	// About half the gather rate reaches the store (walking, carrying, crowding).
+	const perFarmer = WOIKOS_AUTOPILOT.farmRate * yearLength * 0.5 * Math.max(0.2, yieldFactor);
+	return Math.ceil(margin * village.state.foodNeed / perFarmer);
+};
+
+Trigger.prototype.WoikosAutopilotBuild = function(player, village)
+{
+	const state = village.state;
+	const campOnly = !village.longhouses.length;
+	const needRoom = state.room - state.population < 4 || campOnly;
+	if (needRoom && !this.WoikosAutopilotIsBuilding(village, WOIKOS_AUTOPILOT.longhouse) &&
+		this.WoikosAutopilotCanAfford(village, WOIKOS_AUTOPILOT.longhouse))
+		this.WoikosAutopilotConstruct(player, village, WOIKOS_AUTOPILOT.longhouse, 25, 160, [-Math.PI / 4, Math.PI * 3 / 4]);
+
+	const farmers = Math.min(this.WoikosAutopilotFarmersNeeded(village, WOIKOS_AUTOPILOT.foodMargin), village.workers.length);
+	if (village.fields.length * WOIKOS_AUTOPILOT.farmersPerField < farmers &&
+		!this.WoikosAutopilotIsBuilding(village, WOIKOS_AUTOPILOT.field) &&
+		this.WoikosAutopilotCanAfford(village, WOIKOS_AUTOPILOT.field))
+		this.WoikosAutopilotConstruct(player, village, WOIKOS_AUTOPILOT.field, 20, 160, [0, Math.PI / 4]);
+};
+
+/**
+ * Places a foundation at the first free spot on rings around the village.
+ */
+Trigger.prototype.WoikosAutopilotConstruct = function(player, village, template, minRange, maxRange, angles)
+{
+	const spot = this.WoikosAutopilotFindSpot(player, template, village.home, minRange, maxRange, angles);
+	if (!spot || !village.workers.length)
+		return;
+	// A foundation needs someone to start it; the job assignment adds more builders.
+	ProcessCommand(player, {
+		"type": "construct",
+		"template": template,
+		"x": spot.x,
+		"z": spot.z,
+		"angle": spot.angle,
+		"actorSeed": 0,
+		"entities": [village.workers[0]],
+		"autorepair": true,
+		"autocontinue": true,
+		"queued": false
+	});
+};
+
+Trigger.prototype.WoikosAutopilotFindSpot = function(player, template, centre, minRange, maxRange, angles)
+{
+	const preview = Engine.AddLocalEntity("preview|" + template);
+	const cmpPosition = Engine.QueryInterface(preview, IID_Position);
+	Engine.QueryInterface(preview, IID_Ownership).SetOwner(player);
+	const cmpBuildRestrictions = Engine.QueryInterface(preview, IID_BuildRestrictions);
+	let spot;
+	const failures = {};
+	for (let range = minRange; range <= maxRange && !spot; range += 8)
+	{
+		const steps = Math.max(8, Math.round(2 * Math.PI * range / 12));
+		const offset = randFloat(0, 2 * Math.PI);
+		for (let i = 0; i < steps && !spot; ++i)
+		{
+			const direction = offset + 2 * Math.PI * i / steps;
+			const x = centre.x + range * Math.cos(direction);
+			const z = centre.y + range * Math.sin(direction);
+			for (const angle of angles)
+			{
+				cmpPosition.JumpTo(x, z);
+				cmpPosition.SetYRotation(angle);
+				const result = cmpBuildRestrictions.CheckPlacement();
+				if (result.success)
+				{
+					spot = { "x": x, "z": z, "angle": angle };
+					break;
+				}
+				failures[result.message] = (failures[result.message] ?? 0) + 1;
+			}
+		}
+	}
+	Engine.DestroyEntity(preview);
+	if (!spot)
+		warn("Autopilot: no room for " + template + " (" + uneval(failures) + ")");
+	return spot;
+};
+
+/**
+ * How many people each job needs, in order of priority.
+ * @return {Object[]} - [{ "job": string, "count": number }].
+ */
+Trigger.prototype.WoikosAutopilotWantedJobs = function(village)
+{
+	const wanted = [];
+	for (const foundation of village.foundations)
+		wanted.push({ "job": "build:" + foundation, "count": WOIKOS_AUTOPILOT.buildersPerFoundation });
+	for (const house of village.damaged)
+		wanted.push({ "job": "build:" + house, "count": 2 });
+
+	// Enough farmers to eat first; the margin comes after the materials.
+	const fieldSlots = village.fields.length * WOIKOS_AUTOPILOT.farmersPerField;
+	const farmers = Math.min(fieldSlots, this.WoikosAutopilotFarmersNeeded(village));
+	const moreFarmers = Math.min(fieldSlots, this.WoikosAutopilotFarmersNeeded(village, WOIKOS_AUTOPILOT.foodMargin));
+	wanted.push({ "job": "farm", "count": farmers });
+
+	const costs = Engine.QueryInterface(SYSTEM_ENTITY, IID_TemplateManager).GetTemplate(WOIKOS_AUTOPILOT.longhouse).Cost.Resources;
+	const short = type => Math.max(0, +(costs[type] ?? 0) - village.resources[type]);
+	if (village.resources.stone < WOIKOS_AUTOPILOT.minStone)
+		wanted.push({ "job": "stone", "count": 1 });
+	if (short("timber"))
+		wanted.push({ "job": "timber", "count": Math.min(4, Math.ceil(short("timber") / 60)) });
+	if (short("clay"))
+		wanted.push({ "job": "clay", "count": 2 });
+	if (short("wood") || village.resources.wood < +(costs.wood ?? 0) + WOIKOS_AUTOPILOT.woodReserve)
+		wanted.push({ "job": "wood", "count": 2 });
+	if (moreFarmers > farmers)
+		wanted.push({ "job": "farm", "count": moreFarmers });
+	wanted.push({ "job": "food", "count": Infinity });
+	return wanted;
+};
+
+/**
+ * Keeps people on their jobs where they are still needed, moves the rest
+ * to the unmet jobs in order of priority, and gives the orders.
+ */
+Trigger.prototype.WoikosAutopilotAssign = function(player, state, village, wanted)
+{
+	const jobs = {};
+	for (const worker of village.workers)
+		if (state.jobs[worker])
+			jobs[worker] = state.jobs[worker];
+	state.jobs = jobs;
+
+	const counts = {};
+	const unassigned = [];
+	const limit = {};
+	for (const entry of wanted)
+		limit[entry.job] = entry.count;
+	for (const worker of village.workers)
+	{
+		const job = jobs[worker];
+		if (job && (counts[job] ?? 0) < (limit[job] ?? 0))
+			counts[job] = (counts[job] ?? 0) + 1;
+		else
+		{
+			delete jobs[worker];
+			unassigned.push(worker);
+		}
+	}
+	// The highest-priority unmet job takes people from the lowest-priority jobs.
+	for (const entry of wanted)
+	{
+		while ((counts[entry.job] ?? 0) < entry.count)
+		{
+			let worker = unassigned.pop();
+			if (worker === undefined)
+				worker = this.WoikosAutopilotTakeFrom(jobs, counts, wanted, entry.job);
+			if (worker === undefined)
+				break;
+			jobs[worker] = entry.job;
+			counts[entry.job] = (counts[entry.job] ?? 0) + 1;
+			this.WoikosAutopilotOrder(player, village, worker, entry.job);
+		}
+	}
+	for (const worker of village.workers)
+		if (jobs[worker] && Engine.QueryInterface(worker, IID_UnitAI)?.IsIdle())
+			this.WoikosAutopilotOrder(player, village, worker, jobs[worker]);
+};
+
+Trigger.prototype.WoikosAutopilotTakeFrom = function(jobs, counts, wanted, forJob)
+{
+	const index = wanted.findIndex(entry => entry.job == forJob);
+	for (let i = wanted.length - 1; i > index; --i)
+	{
+		const job = wanted[i].job;
+		if (job == forJob)
+			continue;
+		const worker = Object.keys(jobs).find(entity => jobs[entity] == job);
+		if (worker !== undefined)
+		{
+			--counts[job];
+			delete jobs[worker];
+			return +worker;
+		}
+	}
+	return undefined;
+};
+
+Trigger.prototype.WoikosAutopilotOrder = function(player, village, worker, job)
+{
+	if (job.startsWith("build:"))
+	{
+		ProcessCommand(player, { "type": "repair", "entities": [worker], "target": +job.slice(6), "autocontinue": true, "queued": false });
+		return;
+	}
+	const types = {
+		"farm": ["food.grain"],
+		"food": ["food.fruit"],
+		"timber": ["timber.tree"],
+		"wood": ["wood.tree"],
+		"clay": ["clay.pit"],
+		"stone": ["stone.rock"]
+	}[job];
+	const target = this.WoikosAutopilotFindResource(player, village, types);
+	if (target !== undefined)
+		ProcessCommand(player, { "type": "gather", "entities": [worker], "target": target, "queued": false });
+};
+
+/**
+ * The resource of one of the types nearest to the village that still has
+ * room for a gatherer: woodcutters thus clear the land around the village.
+ */
+Trigger.prototype.WoikosAutopilotFindResource = function(player, village, types)
+{
+	const candidates = WoikosEntitiesAround(village.home, WOIKOS_AUTOPILOT.searchRange, [0, player], IID_ResourceSupply);
+	for (const entity of candidates)
+	{
+		const cmpSupply = Engine.QueryInterface(entity, IID_ResourceSupply);
+		const type = cmpSupply.GetType();
+		if (types.indexOf(type.generic + "." + type.specific) == -1 || cmpSupply.GetCurrentAmount() <= 0 ||
+			cmpSupply.GetNumGatherers() >= cmpSupply.GetMaxGatherers() || Engine.QueryInterface(entity, IID_Foundation))
+			continue;
+		return entity;
+	}
+	return undefined;
+};
+
+/**
+ * One "[AUTOPILOT] {json}" line on stdout: what each job wants and has.
+ */
+Trigger.prototype.WoikosAutopilotLog = function(player, state, village, wanted)
+{
+	const have = {};
+	for (const worker in state.jobs)
+	{
+		const job = state.jobs[worker].replace(/:.*/, "");
+		have[job] = (have[job] ?? 0) + 1;
+	}
+	const idle = village.workers.filter(worker => Engine.QueryInterface(worker, IID_UnitAI)?.IsIdle()).length;
+	print("[AUTOPILOT] " + JSON.stringify({
+		"year": Math.floor(Engine.QueryInterface(SYSTEM_ENTITY, IID_WoikosCalendar).GetYear()),
+		"player": player,
+		"workers": village.workers.length,
+		"idle": idle,
+		"have": have,
+		"wanted": wanted.map(entry => entry.job.replace(/:.*/, "") + "=" + entry.count).join(" "),
+		"fields": village.fields.length,
+		"foundations": village.foundations.length
+	}) + "\n");
+};
+
+/**
+ * Livestock grazes next to the fields, so that it manures them.
+ */
+Trigger.prototype.WoikosAutopilotHerd = function(player, village)
+{
+	if (!village.fields.length)
+		return;
+	const field = WoikosPosition(village.fields[village.fields.length - 1]);
+	const stray = village.livestock.filter(animal => {
+		const position = WoikosPosition(animal);
+		return position && !village.fields.some(other => WoikosPosition(other)?.distanceTo(position) < WOIKOS_AUTOPILOT.livestockRange);
+	});
+	if (stray.length)
+		ProcessCommand(player, { "type": "walk", "entities": stray, "x": field.x, "z": field.y, "queued": false });
+};
+
+{
+	const settings = Engine.ReadJSONFile("simulation/data/woikos_autopilot.json");
+	const cmpTrigger = Engine.QueryInterface(SYSTEM_ENTITY, IID_Trigger);
+	cmpTrigger.WoikosAutopilotInit(settings);
+	cmpTrigger.DoRepeatedly(settings.interval, "WoikosAutopilotUpdate", {}, 1000);
+}

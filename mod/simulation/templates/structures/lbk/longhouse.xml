@@ -11,11 +11,11 @@
     <Category>Longhouse</Category>
   </BuildRestrictions>
   <Cost>
-    <BuildTime>240</BuildTime>
+    <BuildTime>160</BuildTime>
     <Resources>
-      <wood>80</wood>
-      <timber>200</timber>
-      <clay>80</clay>
+      <wood>60</wood>
+      <timber>150</timber>
+      <clay>50</clay>
     </Resources>
   </Cost>
   <Footprint>

@@ -8,17 +8,27 @@
 	<script directory="gui/session/woikos/"/>
 	<action on="Tick">g_Woikos.onTick();</action>
 
-	<object name="woikosVillagePanel" type="image" sprite="color: 0 0 0 110" size="4 40 420 150" ghost="true" hidden="true">
+	<object name="woikosVillagePanel" type="image" sprite="color: 0 0 0 110" size="4 44 440 150" ghost="true" hidden="true">
 		<object name="woikosVillageText" type="text" style="ModernLeftLabelText" size="8 4 100%-8 100%-4" ghost="true"/>
 	</object>
 
 	<object name="woikosRolePanel" type="image" sprite="color: 0 0 0 110" size="50%-110 100%-232 50%+110 100%-192" hidden="true">
 		<object type="text" style="ModernLeftLabelText" size="6 0 70 100%" ghost="true">Weapon</object>
-		<repeat count="4" var="n">
-			<object name="woikosRoleButton[n]" type="button" style="iconButton" size="70+[n]*36 4 102+[n]*36 36" tooltip_style="sessionToolTipBottomBold">
-				<object name="woikosRoleIcon[n]" type="image" ghost="true" size="2 2 100%-2 100%-2"/>
-				<object name="woikosRoleSelected[n]" type="image" ghost="true" sprite="color: 255 215 0 70" size="0 0 100% 100%" hidden="true"/>
-			</object>
-		</repeat>
+		<object name="woikosRoleButton[0]" type="button" style="iconButton" size="70 4 102 36" tooltip_style="sessionToolTipBottomBold">
+			<object name="woikosRoleIcon[0]" type="image" ghost="true" size="2 2 100%-2 100%-2"/>
+			<object name="woikosRoleSelected[0]" type="image" ghost="true" sprite="color: 255 215 0 70" size="0 0 100% 100%" hidden="true"/>
+		</object>
+		<object name="woikosRoleButton[1]" type="button" style="iconButton" size="106 4 138 36" tooltip_style="sessionToolTipBottomBold">
+			<object name="woikosRoleIcon[1]" type="image" ghost="true" size="2 2 100%-2 100%-2"/>
+			<object name="woikosRoleSelected[1]" type="image" ghost="true" sprite="color: 255 215 0 70" size="0 0 100% 100%" hidden="true"/>
+		</object>
+		<object name="woikosRoleButton[2]" type="button" style="iconButton" size="142 4 174 36" tooltip_style="sessionToolTipBottomBold">
+			<object name="woikosRoleIcon[2]" type="image" ghost="true" size="2 2 100%-2 100%-2"/>
+			<object name="woikosRoleSelected[2]" type="image" ghost="true" sprite="color: 255 215 0 70" size="0 0 100% 100%" hidden="true"/>
+		</object>
+		<object name="woikosRoleButton[3]" type="button" style="iconButton" size="178 4 210 36" tooltip_style="sessionToolTipBottomBold">
+			<object name="woikosRoleIcon[3]" type="image" ghost="true" size="2 2 100%-2 100%-2"/>
+			<object name="woikosRoleSelected[3]" type="image" ghost="true" sprite="color: 255 215 0 70" size="0 0 100% 100%" hidden="true"/>
+		</object>
 	</object>
 </object>

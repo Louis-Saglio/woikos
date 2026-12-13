@@ -101,7 +101,7 @@ export function* generateMap()
 			playerPositions[playerID] = new Vector2D(x, z);
 		});
 	for (const playerID of playerIDs)
-		createArea(new ClumpPlacer(diskArea(17), 0.8, 0.3, Infinity, playerPositions[playerID]),
+		createArea(new ClumpPlacer(diskArea(12), 0.8, 0.3, Infinity, playerPositions[playerID]),
 			[new TileClassPainter(clPlayer), new TileClassPainter(clClearing)]);
 
 	// A few natural clearings on the plateau (windthrow, beaver meadows).
@@ -161,7 +161,8 @@ export function* generateMap()
 		}
 	yield 55;
 
-	// Each household of founders starts near flint, clay, hazel and a few large oaks.
+	// Each household of founders starts near flint, clay, hazel and a few large oaks
+	// (distances in tiles of 4 m).
 	const placeNear = (entity, owner, origin, minRadius, maxRadius, count = 1, spread = 2) => {
 		for (let attempt = 0; attempt < 40; ++attempt)
 		{
@@ -181,11 +182,11 @@ export function* generateMap()
 	{
 		const home = playerPositions[playerID];
 		placeStartingEntities(home, playerID, getStartingEntities(playerID), 5);
-		placeNear("gaia/woikos/flint", 0, home, 30, 40);
-		placeNear("gaia/woikos/clay_pit", 0, home, 22, 30);
+		placeNear("gaia/woikos/flint", 0, home, 20, 28);
+		placeNear("gaia/woikos/clay_pit", 0, home, 14, 20);
 		for (let i = 0; i < 3; ++i)
-			placeNear("gaia/woikos/hazel", 0, home, 14, 22);
-		placeNear("gaia/woikos/oak_mature", 0, home, 18, 26, 5, 6);
+			placeNear("gaia/woikos/hazel", 0, home, 10, 15);
+		placeNear("gaia/woikos/oak_mature", 0, home, 12, 16, 5, 4);
 	}
 	yield 65;
 

@@ -1,0 +1,9 @@
+{
+	"name": "woikos-autopilot",
+	"version": "0.1.0",
+	"label": "Woikos autopilot",
+	"description": "Scripted players for balancing Woikos (tools/run.py --autopilot). Tooling only.",
+	"dependencies": [
+		"0ad=0.28.0"
+	]
+}

@@ -4,7 +4,7 @@
  * (ecosystem, villages) settles in each slice the share of its entities that
  * falls in that slice, so the work is spread evenly over the year.
  *
- * Order within a tick: climate (new year only), ecosystem, villages.
+ * Order within a tick: climate and victory (new year only), ecosystem, villages.
  */
 function WoikosCalendar() {}
 
@@ -51,7 +51,10 @@ WoikosCalendar.prototype.Tick = function()
 	++this.ticks;
 
 	if (slice == 0)
+	{
 		Engine.QueryInterface(SYSTEM_ENTITY, IID_WoikosClimate)?.NewYear(year);
+		Engine.QueryInterface(SYSTEM_ENTITY, IID_WoikosVictory)?.NewYear(year);
+	}
 
 	Engine.QueryInterface(SYSTEM_ENTITY, IID_WoikosEcosystem)?.Settle(slice, this.slices);
 

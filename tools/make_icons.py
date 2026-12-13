@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make Woikos's icons: resources (clay, timber) and combat roles.
+"""Make Woikos's icons: resources (clay, timber), combat roles, minimap frame.
 
 0 A.D. ships its icons only as cached DDS in public.zip. This script reads the
 stone and wood icons from there, recolours them (clay: terracotta stone;
@@ -28,6 +28,8 @@ RECIPES = [
 ]
 
 ROLE_ICONS_OUT = REPO / "mod/art/textures/ui/session/icons/woikos"
+MINIMAP_BACKGROUND_IN_ZIP = "art/textures/ui/session/icons/bkg/background_circle_germ.png.cached.dds"
+MINIMAP_BACKGROUND_OUT = REPO / "mod/art/textures/ui/session/icons/bkg/background_circle_lbk.png"
 
 # Colours of the drawn role icons.
 WOOD = (150, 100, 55, 255)
@@ -109,6 +111,9 @@ def main():
             subtype = {"clay": "pit", "timber": "tree"}[name]
             (GUI_OUT / f"{name}.xml").write_text(GUI_ICON.format(name=name, icon=name))
             (GUI_OUT / f"{name}_{subtype}.xml").write_text(GUI_ICON.format(name=f"{name}_{subtype}", icon=name))
+        # The minimap frame is chosen by civ code: the Germans' plain one, for now.
+        MINIMAP_BACKGROUND_OUT.parent.mkdir(parents=True, exist_ok=True)
+        Image.open(io.BytesIO(archive.read(MINIMAP_BACKGROUND_IN_ZIP))).save(MINIMAP_BACKGROUND_OUT)
     draw_role_icons()
     print(f"icons written to {ICONS_OUT}, {ROLE_ICONS_OUT} and {GUI_OUT}")
 

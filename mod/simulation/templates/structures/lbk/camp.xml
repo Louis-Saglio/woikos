@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A work camp: a lean-to where people far from home drop what they fell,
+  dig or hunt. Shelters nobody; rots within a few years.
+-->
+<Entity parent="template_woikos_structure">
+  <BuildRestrictions>
+    <Territory>own neutral</Territory>
+    <Category>Camp</Category>
+    <Distance>
+      <FromClass>Camp</FromClass>
+      <MinDistance>60</MinDistance>
+    </Distance>
+  </BuildRestrictions>
+  <Cost>
+    <BuildTime>20</BuildTime>
+    <Resources>
+      <wood>25</wood>
+    </Resources>
+  </Cost>
+  <Footprint>
+    <Square width="6.0" depth="6.0"/>
+    <Height>3.0</Height>
+  </Footprint>
+  <Health>
+    <Max>150</Max>
+    <SpawnEntityOnDeath>decay|rubble/rubble_wood_3x3</SpawnEntityOnDeath>
+  </Health>
+  <Identity>
+    <GenericName>Work camp</GenericName>
+    <Tooltip>A lean-to where people working far from home drop what they fell, dig or hunt. Rots within a few years.</Tooltip>
+    <Classes datatype="tokens">Camp</Classes>
+    <VisibleClasses datatype="tokens">Village</VisibleClasses>
+    <Icon>structures/outpost.png</Icon>
+  </Identity>
+  <Obstruction>
+    <Static width="5.0" depth="5.0"/>
+  </Obstruction>
+  <ResourceDropsite>
+    <Types>food wood timber stone clay</Types>
+    <Sharable>false</Sharable>
+  </ResourceDropsite>
+  <StatusBars>
+    <HeightOffset>4.0</HeightOffset>
+  </StatusBars>
+  <TerritoryInfluence>
+    <Root>false</Root>
+    <Radius>20</Radius>
+    <Weight>8000</Weight>
+  </TerritoryInfluence>
+  <Vision>
+    <Range>30</Range>
+  </Vision>
+  <VisualActor>
+    <Actor>structures/tent_greek.xml</Actor>
+    <FoundationActor>structures/fndn_2x2.xml</FoundationActor>
+  </VisualActor>
+  <WoikosHouse>
+    <Room>0</Room>
+    <WaterRange>1</WaterRange>
+    <Lifespan>6</Lifespan>
+    <DecayPerYear>0.25</DecayPerYear>
+  </WoikosHouse>
+</Entity>
