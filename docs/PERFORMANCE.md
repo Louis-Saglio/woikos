@@ -98,3 +98,18 @@ following the entity count). The harness reports these numbers each year
 What remains is proportional to the live entities: a large map with 40,000
 trees carries about 800,000 cached values. Generating fewer, larger tree
 entities is the lever if large maps need more headroom.
+
+## Long two-village game (large map, 200 years)
+
+With the fix, two autopilot villages on a large map (512) played 200 years
+headless at 25 turns/s with no error: about 42,000-48,000 entities. Two
+things grew with time and are now handled or bounded:
+
+- **Fog-of-war mirages**: 0 A.D. keeps a ghost of every entity that changes
+  or dies out of a player's sight until the player looks again. Trees change
+  all the time: 1,800 ghosts at year 40, 7,400 at year 200. Woikos plants no
+  longer use fogging (`template_woikos_plant.xml`): explored forest shows its
+  current state. Same game on a normal map at year 40: 1,177 -> 207 mirages.
+- **Modifier cache**: about 30-60 cached values per live entity, growing
+  slowly as more properties get queried over an entity's life; bounded by
+  the number of properties.

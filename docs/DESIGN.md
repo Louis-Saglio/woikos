@@ -685,6 +685,11 @@ them can be revisited. Sources for the numbers are in
   woman skilled in hunting and gathering) for a gift of food and pots, at most
   once every six years.
 
+- **No fog-of-war ghosts for trees**: a player sees the current state of the
+  forest in land they have explored, instead of the trees as they last saw
+  them. Reason: performance (see PERFORMANCE.md); knowing that a distant oak
+  has grown is not a secret worth the cost.
+
 ### Victory
 
 - **Target** = 1.5 / (number of players) x 40 people/km2 x map area, at least
@@ -703,4 +708,7 @@ them can be revisited. Sources for the numbers are in
   to about year 130 instead of 75 but never grew: a hamlet of ten with one
   field, one envoy and repairs to do has little margin. Small founding
   groups failing is attested too; a player can do better than the autopilot.
+  Two autopilot villages on a large map (4.2 km2, target 126 each) reached
+  117 and 96 people in 200 years: neither won, as intended for players who
+  share the land.
 - A village whose people are all dead is defeated.

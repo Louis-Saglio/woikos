@@ -4,6 +4,11 @@
   <Identity>
     <Classes datatype="tokens">Plant</Classes>
   </Identity>
+  <!-- No fog-of-war mirages: 0 A.D. keeps a ghost copy of every tree that
+       changes or dies out of sight until the player looks again, and a
+       growing forest changes all the time (7,000 ghosts after 200 years on a
+       large map). Trees in explored land simply show their current state. -->
+  <Fogging disable=""/>
   <!-- The minimap draws at most 16384 entities: trees would fill it. The
        forest still shows on it by its ground texture. -->
   <Minimap disable=""/>
