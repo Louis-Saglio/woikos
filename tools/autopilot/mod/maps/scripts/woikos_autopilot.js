@@ -527,10 +527,17 @@ Trigger.prototype.WoikosAutopilotWantsFlint = function(village)
 		village.resources.food >= village.state.foodNeed + this.WoikosAutopilotFlintPrice().food;
 };
 
+/**
+ * Whether the village lacks women of child-bearing age and can pay the bride
+ * gift with half a year of food left in store.
+ */
 Trigger.prototype.WoikosAutopilotWantsBride = function(village)
 {
 	const women = village.state.fertileWomen;
-	return women < WOIKOS_AUTOPILOT.minWomen || women < WOIKOS_AUTOPILOT.brideShare * village.state.population;
+	const gift = WoikosData("foragers").Marriage.Give;
+	const affordable = Object.keys(gift).every(type =>
+		village.resources[type] >= gift[type] + (type == "food" ? village.state.foodNeed / 2 : 0));
+	return affordable && (women < WOIKOS_AUTOPILOT.minWomen || women < WOIKOS_AUTOPILOT.brideShare * village.state.population);
 };
 
 /**
@@ -556,10 +563,7 @@ Trigger.prototype.WoikosAutopilotDeal = function(player, state, village)
 	if (village.band === undefined)
 		return;
 	const cmpBand = Engine.QueryInterface(village.band, IID_WoikosBand);
-	// The bride gift must leave half a year of food in store.
-	const gift = WoikosData("foragers").Marriage.Give;
-	const giftAffordable = village.resources.food >= (gift.food ?? 0) + village.state.foodNeed / 2;
-	if (this.WoikosAutopilotWantsBride(village) && giftAffordable && cmpBand.CheckMarriage(player) === undefined)
+	if (this.WoikosAutopilotWantsBride(village) && cmpBand.CheckMarriage(player) === undefined)
 	{
 		ProcessCommand(player, { "type": "woikos-band-marry", "band": village.band });
 		++state.brides;

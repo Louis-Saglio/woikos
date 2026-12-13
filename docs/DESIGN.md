@@ -696,6 +696,11 @@ them can be revisited. Sources for the numbers are in
   rotted faster than they were rebuilt. That is about 40-45 people/km2
   sustained, so 40 stays. The third village never grew past nine people and
   died out around year 75 after losing its fertile women: with seven founders
-  chance still decides some games, and a player can marry women in from a
-  hunter-gatherer band, which the autopilot does not do.
+  chance still decides some games. Once the autopilot also bought flint
+  (7-40 deals) and brides (5-7) from the hunter-gatherers, the two growing
+  villages grew more slowly early on (bride gifts cost food) and reached
+  105-141 people at year 160 without the flint collapse; the third survived
+  to about year 130 instead of 75 but never grew: a hamlet of ten with one
+  field, one envoy and repairs to do has little margin. Small founding
+  groups failing is attested too; a player can do better than the autopilot.
 - A village whose people are all dead is defeated.
